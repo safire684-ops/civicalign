@@ -926,7 +926,9 @@ def site_photo_checks(cfg: Config, core: dict, pages: dict) -> list[Check]:
                   f"{shown} photos; {len(core['senators']) - shown} listed as unavailable")]
 
 
-POLICY_LIMITED_VOTES = 100     # the owner's voting-history policy (December 2026): a warning below 100 career votes
+# The owner's voting-history display policy (December 2026), held here independently of the builder:
+# 1-99 recorded career votes -> red caution; 100-299 -> yellow caution; 300+ -> none. Display only.
+POLICY_VERY_LIMITED_BELOW, POLICY_LIMITED_BELOW = 100, 300
 
 
 def site_roster_checks(cfg: Config, core: dict) -> list[Check]:
@@ -951,13 +953,14 @@ def site_roster_checks(cfg: Config, core: dict) -> list[Check]:
                 v[0] += int(float(r["nominate_number_of_votes"]))
                 if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
                     v[1] += int(float(r["nominate_number_of_votes"]))
-    limit = core["meta"].get("limited_votes")
-    if limit != POLICY_LIMITED_VOTES:              # the published threshold must be the approved policy's
-        limit = None
+    policy = core["meta"].get("voting_history") == {"very_limited_below": POLICY_VERY_LIMITED_BELOW, "limited_below": POLICY_LIMITED_BELOW}
+    want = lambda n: "very_limited" if 0 < n < POLICY_VERY_LIMITED_BELOW else "limited" if POLICY_VERY_LIMITED_BELOW <= n < POLICY_LIMITED_BELOW else None
     bad = [s["id"] for s in core["senators"] if s["position"] and (
-        not s.get("votes") or [s["votes"]["career"], s["votes"]["congress"]] != votes.get(s["id"]) or s["votes"]["limited"] != (0 < votes[s["id"]][0] < (limit or 0)))]
-    out.append(Check("Site: votes behind each position and the limited-history warning recounted", isinstance(limit, int) and limit > 0 and not bad,
-                     f"wrong {bad[:5]}" if bad else f"{sum(1 for s in core['senators'] if s.get('votes') and s['votes']['limited'])} flagged below {limit}"))
+        not s.get("votes") or [s["votes"]["career"], s["votes"]["congress"]] != votes.get(s["id"]) or s["votes"].get("caution") != want(votes[s["id"]][0]))]
+    tiers = {t: sum(1 for s in core["senators"] if s.get("votes") and s["votes"].get("caution") == t) for t in ("very_limited", "limited")}
+    out.append(Check("Site: votes behind each position and the voting-history cautions recounted", policy and not bad,
+                     ("the published thresholds aren't the approved policy's; " if not policy else "") + (f"wrong {bad[:5]}" if bad else
+                     f"{tiers['very_limited']} red (1-{POLICY_VERY_LIMITED_BELOW - 1} votes), {tiers['limited']} yellow ({POLICY_VERY_LIMITED_BELOW}-{POLICY_LIMITED_BELOW - 1})")))
     return out
 
 

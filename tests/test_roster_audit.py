@@ -85,15 +85,18 @@ def test_the_votes_behind_each_position_match_voteview(core):
     for s in core["senators"]:
         if s["position"]:
             assert [s["votes"]["career"], s["votes"]["congress"]] == counts[s["id"]], s["name"]
-            assert s["votes"]["limited"] == (1 <= s["votes"]["career"] < 100)
+            n = s["votes"]["career"]
+            assert s["votes"]["caution"] == ("very_limited" if 1 <= n < 100 else "limited" if 100 <= n < 300 else None), s["name"]
         else:
             assert s["votes"] is None
 
 
 def test_the_threshold_is_published_and_the_same_everywhere(core):
-    assert BS.LIMITED_VOTES == 100 and core["meta"]["limited_votes"] == 100 and S.POLICY_LIMITED_VOTES == 100
-    assert "Limited voting history — interpret this position cautiously." in TEMPLATE
-    assert "not a statistical confidence level" in TEMPLATE and "voting-history policy" in TEMPLATE
+    assert (BS.VERY_LIMITED_VOTES, BS.LIMITED_VOTES) == (100, 300) == (S.POLICY_VERY_LIMITED_BELOW, S.POLICY_LIMITED_BELOW)
+    assert core["meta"]["voting_history"] == {"very_limited_below": 100, "limited_below": 300}
+    assert "Very limited voting history — this score may not be reliable yet." in TEMPLATE
+    assert "Limited voting history — interpret cautiously." in TEMPLATE
+    assert "not a statistical confidence level" in TEMPLATE and "display policy" in TEMPLATE and "don't change any average or calculation" in TEMPLATE
 
 
 @pytest.mark.parametrize("view", ["async function vSenator(", "async function vCompare(", "async function vCommittees(", "function vSenate("])
@@ -103,8 +106,11 @@ def test_the_warning_appears_wherever_a_senator_position_is_drawn(view):
     assert "limitedNote(" in TEMPLATE[start:nxt], view
 
 
-def test_the_list_marks_a_limited_position():
-    assert '${s.votes&&s.votes.limited?" · limited voting history":""}' in TEMPLATE
+def test_the_list_and_chart_mark_a_caution_in_words_not_only_colour():
+    assert '${cautionOf(s)?` · <b>${cautionOf(s).short}</b>`:""}' in TEMPLATE                 # list
+    assert '${cautionOf(d.s)?`, ${cautionOf(d.s).short}`:""}' in TEMPLATE                      # chart dot's label
+    assert '${cautionOf(d.s)?"cau":""}' in TEMPLATE and ".sd.cau{outline:2px dashed" in TEMPLATE   # a dashed ring, not a colour
+    assert 'role="note"><span class="sym" aria-hidden="true">${c.sym}</span><span><b>${c.title}</b>' in TEMPLATE
 
 
 def test_the_checker_catches_roster_and_vote_mistakes(core):
@@ -119,11 +125,25 @@ def test_the_checker_catches_roster_and_vote_mistakes(core):
         assert failed(S.site_roster_checks(DEFAULT, bad), "Site: current senators")
     bad = copy.deepcopy(core)
     s = next(x for x in bad["senators"] if x["votes"])
-    s["votes"]["limited"] = not s["votes"]["limited"]
+    s["votes"]["caution"] = "very_limited" if s["votes"]["caution"] != "very_limited" else None
     assert failed(S.site_roster_checks(DEFAULT, bad), "Site: votes behind")
 
 
 def test_the_checker_refuses_a_threshold_that_isnt_the_policy(core):
     bad = copy.deepcopy(core)
-    bad["meta"]["limited_votes"] = 300
+    bad["meta"]["voting_history"] = {"very_limited_below": 100, "limited_below": 250}
     assert failed(S.site_roster_checks(DEFAULT, bad), "Site: votes behind")
+
+
+@pytest.mark.parametrize("n,want", [(1, "very_limited"), (99, "very_limited"), (100, "limited"), (299, "limited"), (300, None), (5005, None), (0, None)])
+def test_the_display_tiers_at_their_edges(n, want):
+    assert BS.caution(n) == want
+
+
+def test_the_cautions_change_no_calculation():
+    """Display only: the weighting, medians and means never read the voting-history thresholds."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "src" / "civicalign"
+    for f in list((root / "ideology").glob("*.py")) + [root / "build_pages.py"]:
+        text = f.read_text()
+        assert "LIMITED_VOTES" not in text and "caution" not in text and "voting_history" not in text, f.name

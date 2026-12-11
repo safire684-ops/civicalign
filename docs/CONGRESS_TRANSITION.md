@@ -18,7 +18,7 @@ out-of-date committee file. Every step, every test and every supervisor check pa
 | Change | What the site does |
 |---|---|
 | A senator leaves | Listed under "not on the current roster", with every vote kept. Their profile says their term ended (or "No longer on the current roster" if it was cut short). |
-| A new senator is sworn in | Listed as a current senator, with term dates from the roster. No Voteview score yet: shown as "Not enough voting data", never as an empty, estimated or borrowed number. Under the voting-history policy, once Voteview publishes a score on 1–99 career votes it carries the limited-history warning. Their photo appears once an official one is published, with initials until then. |
+| A new senator is sworn in | Listed as a current senator, with term dates from the roster. No Voteview score yet: shown as "Not enough voting data", never as an empty, estimated or borrowed number. Once Voteview publishes a score, the voting-history display policy applies: a red caution on 1–99 career votes, a yellow caution on 100–299, and none from 300. Their photo appears once an official one is published, with initials until then. |
 | A returning senator starts a new term | The new term dates appear the day the roster records them. |
 | A seat is vacant | Allowed. The update checks that every state still has one or two senators and that no more than five seats are empty. More than that looks like a broken file, and the last good site stays up. |
 | Committee lists still name departed senators | Committees show only seated senators. Until the Senate reorganizes its committees, the snapshot check reports how many listed members are no longer seated. Someone listed who never sat in this Congress still stops the update. |

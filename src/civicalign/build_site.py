@@ -167,10 +167,21 @@ def bill_details(cfg: Config, bills: list[dict]) -> dict[str, dict]:
     return out
 
 
-# CivicAlign's voting-history policy (set by the owner, December 2026): a Voteview position resting on 1-99 recorded
-# career votes (House and Senate) carries a "limited voting history" warning; 100 or more is shown normally; no
-# published score shows "Not enough voting data". A policy, not a statistical confidence level.
-LIMITED_VOTES = 100
+# CivicAlign's voting-history display policy (set by the owner, December 2026). It changes only how an individual
+# score is shown, never any calculation. Recorded career votes (House and Senate):
+#   1-99    the score with a red caution     100-299  the score with a yellow caution     300+  the score, normally
+# A senator with no published Voteview score shows "Not enough voting data". Not a statistical confidence level.
+VERY_LIMITED_VOTES = 100
+LIMITED_VOTES = 300
+
+
+def caution(career: int) -> str | None:
+    """The display caution for a score resting on `career` recorded votes."""
+    if 0 < career < VERY_LIMITED_VOTES:
+        return "very_limited"
+    if VERY_LIMITED_VOTES <= career < LIMITED_VOTES:
+        return "limited"
+    return None
 
 
 def roster_terms(cfg: Config) -> dict[str, dict]:
@@ -200,7 +211,7 @@ def recorded_votes(cfg: Config) -> dict[str, dict]:
             if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
                 v["congress"] += int(float(n))
     for v in out.values():
-        v["limited"] = 0 < v["career"] < LIMITED_VOTES
+        v["caution"] = caution(v["career"])
     return out
 
 
@@ -362,7 +373,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     trim = lambda n: {k: n[k] for k in ("v", "d", "m", "p0", "p1", "pts", "s", "r") if k in n}
     core = {
         "meta": {**{k: d["meta"][k] for k in ("input_key", "congress", "measurement_date", "committee_observed", "score_column", "aip_wave",
-                                              "population", "bridge", "method_status", "identity_source")}, "limited_votes": LIMITED_VOTES,
+                                              "population", "bridge", "method_status", "identity_source")},
+                 "voting_history": {"very_limited_below": VERY_LIMITED_VOTES, "limited_below": LIMITED_VOTES},
                  "input_versions": O["meta"]["input_versions"], "latest_archive_retrieved": O["meta"]["latest_archive_retrieved"],
                  "legislative": {"generated_at": drop["manifest"]["generated_at"], "imported_at": drop["manifest"]["imported_at"],
                                  "counts": drop["meta"]["counts"], "notes": drop["meta"]["notes"], "files": drop["manifest"]["files"]}},
