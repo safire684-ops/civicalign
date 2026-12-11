@@ -10,6 +10,7 @@ link, RUN_URL. It reports only and has no effect on what gets published.
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -36,8 +37,28 @@ def problems(job_status: str, health: dict | None) -> list[str]:
     return out
 
 
-def body(found: list[str], run_url: str) -> str:
-    return "\n".join(f"- {p}" for p in found) + (f"\n\nRun: {run_url}" if run_url else "") + "\n\nThis issue closes itself after a clean run."
+# Two checks write to the one alert: the daily update and the separate live-site check. Each owns its own section,
+# so one never erases the other's problem, and the alert closes only when both are clean.
+SOURCES = {"daily": "Daily update", "monitor": "Live site check"}
+
+
+def sections(text: str | None) -> dict[str, str]:
+    """The current section of each check in an alert's body. A body from before sections existed counts as empty."""
+    out = {}
+    for key in SOURCES:
+        m = re.search(rf"<!-- {key} -->\n(.*?)\n<!-- /{key} -->", text or "", re.S)
+        if m and m.group(1).strip():
+            out[key] = m.group(1).strip()
+    return out
+
+
+def section(found: list[str], run_url: str) -> str:
+    return "\n".join(f"- {p}" for p in found) + (f"\n\nRun: {run_url}" if run_url else "")
+
+
+def body(parts: dict[str, str]) -> str:
+    return "\n\n".join(f"<!-- {k} -->\n**{SOURCES[k]}**\n\n{parts[k]}\n<!-- /{k} -->" for k in SOURCES if parts.get(k)) \
+        + "\n\nThis issue closes itself once the daily update and the live site check are both clean."
 
 
 def api(path: str, method: str = "GET", payload: dict | None = None):
@@ -48,14 +69,19 @@ def api(path: str, method: str = "GET", payload: dict | None = None):
         return json.loads(r.read() or "null")
 
 
-def apply(found: list[str], run_url: str, call=api) -> str:
-    """"opened", "updated", "closed" or "nothing"."""
+def apply(found: list[str], run_url: str, call=api, source: str = "daily") -> str:
+    """"opened", "updated", "closed" or "nothing". Only `source`'s section changes; the other check's stays."""
     existing = [i for i in call("issues?state=open&per_page=100") if i["title"] == TITLE and "pull_request" not in i]
+    parts = sections(existing[0].get("body") if existing else None)
     if found:
+        parts[source] = section(found, run_url)
+    else:
+        parts.pop(source, None)
+    if parts:
         if existing:
-            call(f"issues/{existing[0]['number']}", "PATCH", {"body": body(found, run_url)})
+            call(f"issues/{existing[0]['number']}", "PATCH", {"body": body(parts)})
             return "updated"
-        call("issues", "POST", {"title": TITLE, "body": body(found, run_url)})
+        call("issues", "POST", {"title": TITLE, "body": body(parts)})
         return "opened"
     for issue in existing:
         call(f"issues/{issue['number']}", "PATCH", {"state": "closed"})
@@ -65,14 +91,14 @@ def apply(found: list[str], run_url: str, call=api) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--job-status", default="success")
-    ap.add_argument("--watch-failed", default="")
+    ap.add_argument("--watch-failed", default=None, help="the live site check's findings (empty when the site is fine)")
     a = ap.parse_args()
-    if a.watch_failed:
-        found = [a.watch_failed]
+    if a.watch_failed is not None:          # the live site check: its own section only, never the daily update's
+        found, source = [line for line in a.watch_failed.splitlines() if line.strip()], "monitor"
     else:
         health = json.loads(HEALTH.read_text()) if HEALTH.exists() else None
-        found = problems(a.job_status, health)
-    print("data alert:", apply(found, os.environ.get("RUN_URL", "")))
+        found, source = problems(a.job_status, health), "daily"
+    print("data alert:", apply(found, os.environ.get("RUN_URL", ""), source=source))
     return 0
 
 

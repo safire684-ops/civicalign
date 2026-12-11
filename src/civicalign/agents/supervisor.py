@@ -919,6 +919,36 @@ def site_photo_checks(cfg: Config, core: dict, pages: dict) -> list[Check]:
                   f"{shown} photos; {len(core['senators']) - shown} listed as unavailable")]
 
 
+def site_roster_checks(cfg: Config, core: dict) -> list[Check]:
+    """Who the site calls a current senator, their term dates and the votes behind each position, re-read from the
+    raw roster and Voteview member files (not through the builder)."""
+    roster = {}
+    for p in json.loads(cfg.roster_json.read_text()):
+        if p["terms"][-1]["type"] == "sen":
+            sen = [t for t in p["terms"] if t["type"] == "sen"]
+            roster[p["id"]["bioguide"]] = (min(t["start"] for t in sen), sen[-1]["start"], sen[-1]["end"])
+    by = {s["id"]: s for s in core["senators"]}
+    seated = {i for i, s in by.items() if s["seated"]}
+    wrong = sorted(i for i in roster if i not in by or (by[i]["since"], by[i]["term_start"], by[i]["term_end"]) != roster[i])
+    out = [Check("Site: current senators and their terms match the roster", seated == set(roster) and not wrong and len(seated) <= 100,
+                 f"seated but not on the roster {sorted(seated - set(roster))[:5]}; on the roster but not seated {sorted(set(roster) - seated)[:5]}; wrong dates {wrong[:5]}"
+                 if seated != set(roster) or wrong else f"{len(seated)} seated senators")]
+    votes: dict[str, list[int]] = {}
+    with cfg.members_csv.open() as fh:
+        for r in csv.DictReader(fh):
+            if r["bioguide_id"] and (r.get("nominate_number_of_votes") or "").strip():
+                v = votes.setdefault(r["bioguide_id"], [0, 0])
+                v[0] += int(float(r["nominate_number_of_votes"]))
+                if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
+                    v[1] += int(float(r["nominate_number_of_votes"]))
+    limit = core["meta"].get("limited_votes")
+    bad = [s["id"] for s in core["senators"] if s["position"] and (
+        not s.get("votes") or [s["votes"]["career"], s["votes"]["congress"]] != votes.get(s["id"]) or s["votes"]["limited"] != (votes[s["id"]][0] < limit))]
+    out.append(Check("Site: votes behind each position and the limited-history warning recounted", isinstance(limit, int) and limit > 0 and not bad,
+                     f"wrong {bad[:5]}" if bad else f"{sum(1 for s in core['senators'] if s.get('votes') and s['votes']['limited'])} flagged below {limit}"))
+    return out
+
+
 def site_bill_detail_checks(cfg: Config, drop: dict, details: dict) -> list[Check]:
     """Each bill's sponsor, latest action and official summary re-read from its XML with regular
     expressions (separate code from the builder's parser), and compared with what the site publishes."""
@@ -1286,6 +1316,7 @@ def site_checks(cfg: Config = DEFAULT, page_dir: Path | None = None) -> list[Che
     out += site_supplement_checks(cfg, raw, drop, extra, derived) + site_difference_checks(core, notes)
     out += site_bill_detail_checks(cfg, drop, json.loads(pages["data/bill_details.json"]))
     out += site_photo_checks(cfg, core, pages)
+    out += site_roster_checks(cfg, core)
     out += site_core_checks(cfg, raw, core, BR.active(cfg)["status"]) + site_page_checks(drop, page) + site_reconcile_checks(cfg, raw, drop, core) + site_record_checks(cfg, raw, core, extra)
     where = page_dir if page_dir is not None else DEMO
     if page_dir is None or (where / BS.PAGE).exists():

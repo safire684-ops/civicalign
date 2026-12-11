@@ -472,3 +472,22 @@ the same name and state, Voteview's list of who could vote on that roll call set
   `data/photos/` with its source, URL and checksum, and the site serves those files, so no photo depends on another
   site being up. A senator with no official photo anywhere shows initials and is listed in Data checks; the
   supervisor fails a build where a saved photo changed, is missing, or was swapped for initials.
+
+## Who counts as a current senator, term dates, and limited voting history (December 11, 2026)
+
+- **Current senators** are exactly the senators in the verified roster (`legislators-current.json`, from the
+  unitedstates/congress-legislators project, refreshed daily). A senator sworn in after the 50degrees export was made
+  is listed from the roster, even if they already have newer, provisional votes. Kevin Hern (R-OK, sworn in November
+  30, 2026) was the case that showed this was missing. Anyone else who voted in this Congress stays on the site as
+  "not on the current roster", with their votes kept.
+- **Term dates** for current senators come from the roster's current Senate term, so a special-election winner shows the
+  new term. A former senator whose term the roster ended early is shown as "No longer on the current roster. This term
+  was scheduled to end …", never as having ended on a future date. CivicAlign doesn't publish retirement announcements
+  or election results until an authoritative source is connected; it shows only term end dates from the roster.
+- **Votes behind a position:** for each senator the site shows how many recorded votes Voteview's DW-NOMINATE estimate
+  uses, summed over every Congress and chamber in Voteview's member file. DW-NOMINATE places House and Senate members on
+  one scale, so a new senator who served in the House has those votes behind their position too.
+- **Limited voting history:** a position resting on fewer than **300** recorded votes carries the warning "Limited voting
+  history — interpret this position cautiously." 300 is under half of one full year of Senate roll calls (659 in 2025).
+  It's a plain rule, not a statistical confidence level. Voteview publishes no margin of error for these scores, so
+  none is claimed. The score itself is never changed. The supervisor recounts every number and flag from the raw file.
