@@ -10,6 +10,16 @@
    "height": 275,
    "retrieved": "2026-11-09"
   },
+  "A000383": {
+   "name": "Alan Armstrong",
+   "source": "Biographical Directory of the United States Congress",
+   "url": "https://bioguide.congress.gov/bioguide/photo/A/A000383.jpg",
+   "sha256": "8a2ced8d33edbf2715eae8b55b623e666d20849499d68338cf667aee546941ca",
+   "bytes": 60420,
+   "width": 180,
+   "height": 225,
+   "retrieved": "2026-12-11"
+  },
   "B001230": {
    "name": "Tammy Baldwin",
    "source": "unitedstates/images (official portraits from the Government Publishing Office's Member Guide)",
@@ -419,6 +429,16 @@
    "width": 225,
    "height": 275,
    "retrieved": "2026-11-09"
+  },
+  "H001082": {
+   "name": "Kevin Hern",
+   "source": "unitedstates/images (official portraits from the Government Publishing Office's Member Guide)",
+   "url": "https://unitedstates.github.io/images/congress/225x275/H001082.jpg",
+   "sha256": "dc8a64c8e764f8cb320df9ff879edcb9b2011e1a63eed4be6cf9c525726d4a0c",
+   "bytes": 89818,
+   "width": 225,
+   "height": 275,
+   "retrieved": "2026-12-11"
   },
   "H001089": {
    "name": "Josh Hawley",
@@ -1031,22 +1051,7 @@
    "retrieved": "2026-11-09"
   }
  },
- "unavailable": {
-  "A000383": {
-   "name": "Alan Armstrong",
-   "since": "2026-11-09",
-   "tried": [
-    {
-     "url": "https://unitedstates.github.io/images/congress/225x275/A000383.jpg",
-     "result": "no file"
-    },
-    {
-     "url": "https://bioguide.congress.gov/bioguide/photo/A/A000383.jpg",
-     "result": "no file"
-    }
-   ]
-  }
- },
+ "unavailable": {},
  "sources": [
   "unitedstates/images (official portraits from the Government Publishing Office's Member Guide)",
   "Biographical Directory of the United States Congress"

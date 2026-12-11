@@ -1,0 +1,169 @@
+{
+ "schema": "civicalign.binding/1.0",
+ "vote": {
+  "congress": 119,
+  "session": 2,
+  "clerk_number": 288,
+  "voteview_id": 947,
+  "date": "2026-12-03",
+  "question": "On the Joint Resolution",
+  "result": "Joint Resolution Passed",
+  "required": "1/2",
+  "yeas": 51,
+  "nays": 46,
+  "measure": "HJRES210",
+  "senate_url": "https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00288.xml",
+  "senate_sha256": "54813ed10a1e1ff84a91534b5320213aae9ff8c71d05f6bb58827758ed0d8a71",
+  "senate_title": "H.J. Res. 210",
+  "senate_document_text": "A joint resolution providing for congressional disapproval under chapter 8 of title 5, United States Code, of the rule submitted by the Environmental Protection Agency relating to \"California State Nonroad Engine Pollution Control Standards; Ocean-Going Vessels At-Berth; Notice of Decision\".",
+  "amendment_number": null,
+  "voteview_url": "https://voteview.com/rollcall/RS1190947"
+ },
+ "classification": {
+  "kind": "JOINT_RESOLUTION_PASSAGE",
+  "summary_eligible": true,
+  "kind_supported": true,
+  "basis": [
+   "voteview.question='On the Joint Resolution'",
+   "senate.question='On the Joint Resolution'"
+  ],
+  "conflict": null
+ },
+ "object": {
+  "type": "joint_resolution",
+  "id": "HJRES210",
+  "title": "Providing for congressional disapproval under chapter 8 of title 5, United States Code, of the rule submitted by the Environmental Protection Agency relating to \"California State Nonroad Engine Pollution Control Standards; Ocean-Going Vessels At-Berth; Notice of Decision\".",
+  "short_title": "",
+  "origin_chamber": "House",
+  "billstatus_source": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hjres/BILLSTATUS-119hjres210.xml",
+  "billstatus_sha256": "1c0a367d40d40d881c074478f915c7b8a05b43b7e4198869bffbbf6d7a4cc3ea",
+  "billstatus_update_date": "2026-12-09T11:56:30Z",
+  "passage_action_text": "Passed Senate without amendment by Yea-Nay Vote. 51 - 46. Record Vote Number: 288. (consideration: CR S5939)"
+ },
+ "text_binding": {
+  "status": "TEXT_BOUND",
+  "version_code": "rds",
+  "version_name": "Received in Senate",
+  "version_date": "2026-09-16",
+  "govinfo_url": "https://www.govinfo.gov/content/pkg/BILLS-119hjres210rds/xml/BILLS-119hjres210rds.xml",
+  "sha256": "d54c81b5700b97f047263de61b54f079de9da1e0b383eb80ad6bba920a8315b4",
+  "bytes": 2823,
+  "stage_attribute_matches": null,
+  "selection_reason": "latest pre-vote version (rds, 2026-09-16); no Senate amendment recorded",
+  "candidates": [
+   "enr@-",
+   "rds@2026-09-16",
+   "eh@2026-09-15",
+   "ih@2026-08-06"
+  ]
+ },
+ "cra": {
+  "is_cra": true,
+  "agency": "Environmental Protection Agency",
+  "rule_title": "California State Nonroad Engine Pollution Control Standards; Ocean-Going Vessels At-Berth; Notice of Decision",
+  "title_form": "chapter 8 of title 5",
+  "consequence_ref": "Congressional Review Act, 5 U.S.C. 801(b): a rule disapproved by an enacted joint resolution shall not take effect (or shall not continue in effect) and may not be reissued in substantially the same form without subsequent statutory authorization.",
+  "underlying_rule_source": null,
+  "underlying_rule_sha256": null
+ },
+ "receipt": {
+  "deciding": "On the Joint Resolution H.J.Res. 210",
+  "heading_success": "If the resolution passes",
+  "heading_failure": "If the resolution does not pass",
+  "yea_means": "A Yea vote is a vote to pass the joint resolution in the Senate.",
+  "nay_means": "A Nay vote is a vote against passing the joint resolution.",
+  "vote_result": {
+   "outcome": "PASSED",
+   "official_result": "Joint Resolution Passed",
+   "statement": "The Senate passed the House-passed text of the joint resolution."
+  },
+  "next_step": {
+   "case": "HOUSE_ORIGIN_SAME_TEXT",
+   "actual": "The Senate passed the House-passed text. Because both chambers have approved the same text, it can proceed to presentment to the President.",
+   "hypothetical": null,
+   "basis": {
+    "measure_type": "joint_resolution",
+    "origin_chamber": "House",
+    "billstatus_origin_chamber": "House",
+    "senate_changed_text": false,
+    "house_passage_before_vote": "2026-09-15: Passed/agreed to in House: On passage Passed by the Yeas and Nays: 216 - 211 (Roll no. 306",
+    "official_result": "Joint Resolution Passed (51-46, 1/2 required)"
+   }
+  },
+  "sources": [
+   {
+    "what": "Senate roll-call record",
+    "url": "https://www.senate.gov/legislative/LIS/roll_call_votes/vote1192/vote_119_2_00288.xml"
+   },
+   {
+    "what": "Bill status (GovInfo)",
+    "url": "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hjres/BILLSTATUS-119hjres210.xml"
+   },
+   {
+    "what": "Text as voted on (Received in Senate)",
+    "url": "https://www.govinfo.gov/content/pkg/BILLS-119hjres210rds/xml/BILLS-119hjres210rds.xml"
+   },
+   {
+    "what": "Roll call at Voteview",
+    "url": "https://voteview.com/rollcall/RS1190947"
+   }
+  ]
+ },
+ "verification": {
+  "status": "VERIFIED",
+  "checks": [
+   {
+    "check": "senate_record_exists",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "check": "identity_matches",
+    "ok": true,
+    "detail": "senate 119/2/288 vs voteview 119/2/288"
+   },
+   {
+    "check": "date_compatible",
+    "ok": true,
+    "detail": "senate 2026-12-03 vs voteview 2026-12-03"
+   },
+   {
+    "check": "question_matches",
+    "ok": true,
+    "detail": "'On the Joint Resolution' vs 'On the Joint Resolution'"
+   },
+   {
+    "check": "tallies_match",
+    "ok": true,
+    "detail": "senate 51-46 vs voteview 51-46"
+   },
+   {
+    "check": "threshold_matches",
+    "ok": true,
+    "detail": "1/2 vs 1/2"
+   },
+   {
+    "check": "member_votes_match",
+    "ok": true,
+    "detail": "yea 51/51 nay 46/46"
+   },
+   {
+    "check": "measure_matches",
+    "ok": true,
+    "detail": "senate 'HJRES210' vs voteview 'HJRES210'"
+   },
+   {
+    "check": "billstatus_present",
+    "ok": true,
+    "detail": "BILLSTATUS-119hjres210.xml"
+   },
+   {
+    "check": "billstatus_links_vote",
+    "ok": true,
+    "detail": "recorded-vote link to this Senate vote number"
+   }
+  ]
+ },
+ "history": [],
+ "recorded_utc": "2026-12-11T16:26:49Z"
+}
