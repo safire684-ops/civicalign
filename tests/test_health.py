@@ -221,3 +221,28 @@ def test_stale_legislative_data_opens_the_alert_with_its_cause():
     assert not any("senate.gov" in f for f in found), "other warnings stay on the site only"
     fresh = {"items": [{"level": "ok", "code": "drop_age", "text": "fresh"}, {"level": "ok", "code": "drop_sync_imported", "text": "Imported."}]}
     assert ALERT.problems("success", fresh) == []
+
+
+def test_the_two_checks_keep_their_own_sections_and_close_only_together():
+    """Regression (2026-12-11): the live-site check overwrote the daily update's failure, and either could close the alert."""
+    issue = {"number": 18, "title": ALERT.TITLE, "body": ""}
+    def call(path, method="GET", payload=None):
+        if method == "GET":
+            return [issue] if issue.get("state", "open") == "open" and issue["body"] is not None else []
+        if method == "POST":
+            issue.update(body=payload["body"], state="open")
+        else:
+            issue.update(payload)
+        return issue
+    issue["body"] = None
+    assert ALERT.apply(["The daily update ended with status: failure."], "run/1", call) == "opened"
+    assert ALERT.apply(["The live site's data is from 2026-11-30."], "run/2", call, source="monitor") == "updated"
+    assert "status: failure" in issue["body"] and "2026-11-30" in issue["body"]
+    assert ALERT.apply([], "run/3", call, source="monitor") == "updated", "a clean live site doesn't clear the daily failure"
+    assert "status: failure" in issue["body"] and "2026-11-30" not in issue["body"]
+    assert ALERT.apply([], "run/4", call) == "closed" and issue["state"] == "closed"
+
+
+def test_the_monitor_reports_a_clean_site_to_its_own_section():
+    y = (ROOT / ".github" / "workflows" / "monitor.yml").read_text()
+    assert 'data_alert.py --watch-failed ""' in y and "if: steps.live.outputs.failed" not in y

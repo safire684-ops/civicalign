@@ -167,6 +167,52 @@ def bill_details(cfg: Config, bills: list[dict]) -> dict[str, dict]:
     return out
 
 
+# A voting position resting on fewer recorded votes than this gets a "limited voting history" warning. It is a plain
+# rule, not a statistical confidence level: under half of one full year of Senate roll calls (659 in 2025).
+LIMITED_VOTES = 300
+
+
+def roster_terms(cfg: Config) -> dict[str, dict]:
+    """Each seated senator's Senate service from the verified roster: first Senate start, and the current term."""
+    I.source_entry(cfg, I.snapshot(cfg), cfg.roster_json.name)       # refuses a roster that isn't the verified one
+    out = {}
+    for p in json.loads(cfg.roster_json.read_text()):
+        sen = [t for t in p["terms"] if t["type"] == "sen"]
+        if p["terms"][-1]["type"] == "sen":
+            out[p["id"]["bioguide"]] = {"since": min(t["start"] for t in sen), "term_start": sen[-1]["start"], "term_end": sen[-1]["end"],
+                                        "how": sen[-1].get("how")}
+    return out
+
+
+def recorded_votes(cfg: Config) -> dict[str, dict]:
+    """Votes behind each senator's Voteview position, from the verified member file: every Congress and chamber the
+    score is estimated from (DW-NOMINATE places House and Senate service on one scale), and this Congress alone."""
+    I.source_entry(cfg, I.snapshot(cfg), cfg.members_csv.name)
+    out: dict[str, dict] = {}
+    with cfg.members_csv.open() as fh:
+        for r in csv.DictReader(fh):
+            n = r.get("nominate_number_of_votes") or ""
+            if not r["bioguide_id"] or not n.strip():
+                continue
+            v = out.setdefault(r["bioguide_id"], {"career": 0, "congress": 0})
+            v["career"] += int(float(n))
+            if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
+                v["congress"] += int(float(n))
+    for v in out.values():
+        v["limited"] = v["career"] < LIMITED_VOTES
+    return out
+
+
+def dates(person: dict, current: dict | None, today: str) -> dict:
+    """Senate service dates: a seated senator's from the current roster (the drop can predate a special election);
+    anyone else's from the drop, noting a term that was scheduled to run past today but the roster no longer lists."""
+    if current:
+        return {"since": current["since"], "term_start": current["term_start"], "term_end": current["term_end"], "left_early": False}
+    end = max((t["end"] for t in person["terms"]), default=None)
+    return {"since": min((t["start"] for t in person["terms"]), default=None), "term_start": None, "term_end": end,
+            "left_early": bool(end and end > today)}
+
+
 def committee_members(cfg: Config) -> dict[str, list[dict]]:
     """Current members per committee from the verified membership events (never from the drop)."""
     members: dict[str, list[dict]] = {}
@@ -269,9 +315,13 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     for m in [*drop["positions"].values(), *extra["positions"].values()]:
         for sid, pos in m.items():
             tally.setdefault(sid, {"Yea": 0, "Nay": 0, "Present": 0, "Not Voting": 0})[pos] += 1
-    # a senator seated after the drop was made has no floor votes yet, but still belongs on the site
+    # a senator seated after the drop was made isn't in its senator list, though they may already have newer
+    # (provisional) votes; they still belong on the site
+    in_drop = {s["id"] for s in drop["senators"]}
     people = drop["senators"] + [{"id": i, "name": e["name"], "last_name": e["short"], "party": LETTER.get(e["party"], e["party"]), "caucus": None, "state": st["code"], "terms": []}
-                                 for i, (st, e) in seated.items() if i not in tally]
+                                 for i, (st, e) in seated.items() if i not in in_drop]
+    service, counted = roster_terms(cfg), recorded_votes(cfg)
+    today = I.snapshot(cfg)["run_utc"][:10]
     for s in people:
         tally.setdefault(s["id"], {"Yea": 0, "Nay": 0, "Present": 0, "Not Voting": 0})
         st, e = seated.get(s["id"], (None, None))
@@ -281,7 +331,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
         senators.append({
             "id": s["id"], "name": e["name"] if e else s["name"], "last": s["last_name"], "party": e["party"] if e else PARTY.get(s["party"], s["party"]),
             "party_name": LETTER.get(e["party"], e["party"]) if e else s["party"], "caucus": s["caucus"], "state": s["state"], "state_name": BP.STATE_NAMES.get(s["state"], s["state"]),
-            "region": REGION.get(s["state"]), "seated": bool(e), "since": min((t["start"] for t in s["terms"]), default=None), "term_end": max((t["end"] for t in s["terms"]), default=None),
+            "region": REGION.get(s["state"]), "seated": bool(e), **dates(s, service.get(s["id"]) if e else None, today),
+            "votes": counted.get(s["id"]) if pos else None,
             "side": DS.side_label(v), "position": pos, "committees": sorted(on.get(s["id"], []), key=lambda c: c["name"]), "tally": tally[s["id"]],
             "public": {k: e[k] for k in ("state_public_estimate", "state_on_senator_scale", "distance")} if e else None})
     senators.sort(key=lambda x: (x["last"], x["name"]))
@@ -307,7 +358,7 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     trim = lambda n: {k: n[k] for k in ("v", "d", "m", "p0", "p1", "pts", "s", "r") if k in n}
     core = {
         "meta": {**{k: d["meta"][k] for k in ("input_key", "congress", "measurement_date", "committee_observed", "score_column", "aip_wave",
-                                              "population", "bridge", "method_status", "identity_source")},
+                                              "population", "bridge", "method_status", "identity_source")}, "limited_votes": LIMITED_VOTES,
                  "input_versions": O["meta"]["input_versions"], "latest_archive_retrieved": O["meta"]["latest_archive_retrieved"],
                  "legislative": {"generated_at": drop["manifest"]["generated_at"], "imported_at": drop["manifest"]["imported_at"],
                                  "counts": drop["meta"]["counts"], "notes": drop["meta"]["notes"], "files": drop["manifest"]["files"]}},
