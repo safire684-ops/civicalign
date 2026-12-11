@@ -487,7 +487,12 @@ the same name and state, Voteview's list of who could vote on that roll call set
 - **Votes behind a position:** for each senator the site shows how many recorded votes Voteview's DW-NOMINATE estimate
   uses, summed over every Congress and chamber in Voteview's member file. DW-NOMINATE places House and Senate members on
   one scale, so a new senator who served in the House has those votes behind their position too.
-- **Limited voting history:** a position resting on fewer than **300** recorded votes carries the warning "Limited voting
-  history — interpret this position cautiously." 300 is under half of one full year of Senate roll calls (659 in 2025).
-  It's a plain rule, not a statistical confidence level. Voteview publishes no margin of error for these scores, so
-  none is claimed. The score itself is never changed. The supervisor recounts every number and flag from the raw file.
+- **Voting-history policy (set by the owner, December 2026):**
+  - **1–99 recorded career votes:** the official Voteview score is shown with the warning "Limited voting history — interpret this position cautiously."
+  - **100 or more:** the score is shown normally.
+  - **No published Voteview score:** the site says "Not enough voting data" and never invents or estimates a score.
+
+  The vote count is shown with every score, counted across House and Senate service as Voteview's scores are. The
+  threshold is a policy, not a statistical confidence level: Voteview publishes no margin of error. Scores are never
+  changed. The supervisor recounts every count and flag from the raw file, and fails if the published threshold
+  isn't the policy's.

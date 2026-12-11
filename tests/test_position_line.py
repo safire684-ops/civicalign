@@ -29,7 +29,7 @@ ESC = re.search(r"const esc=.*?;\n", SCRIPT).group(0)
 
 def render(calls: list) -> list[str]:
     """posLine(...) for each [p, opts] pair, as HTML strings."""
-    src = ESC + BLOCK + f"\nconsole.log(JSON.stringify({json.dumps(calls)}.map(([p,o])=>posLine(p,o))))"
+    src = ESC + 'const NOSCORE="Not enough voting data";' + BLOCK + f"\nconsole.log(JSON.stringify({json.dumps(calls)}.map(([p,o])=>posLine(p,o))))"
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "line.js"
         f.write_text(src)
@@ -83,7 +83,7 @@ def test_the_number_sits_above_its_marker_once_and_stays_inside_the_ends():
 @needs_node
 def test_no_position_draws_no_marker_and_no_number():
     html, = render([[None, {"refs": [{"kind": "senate", "v": "66.0"}]}]])
-    assert 'class="line off"' in html and not left(html, "k") and "pl-n" not in html and "not available" in html
+    assert 'class="line off"' in html and not left(html, "k") and "pl-n" not in html and "not enough voting data" in html
 
 
 @needs_node
@@ -106,7 +106,7 @@ def test_the_profile_shows_the_number_only_on_the_line():
     body = SCRIPT[SCRIPT.index("async function vSenator("):SCRIPT.index("function allVotes(")]
     summary = body[body.index("<h3>Voting position</h3>") - 200:body.index("</summary>", body.index("<h3>Voting position</h3>"))]
     assert 'summary class="pos"' in summary and "big-n" not in summary and "position.p0" not in summary
-    assert "posLine(s.position&&s.position.p1,{refs:[{kind:\"senate\",v:med.p1}]})" in summary
+    assert "posLine(s.position&&s.position.p1,{refs:[{kind:\"senate\",v:med.p1}],votes:s.votes&&s.votes.career})" in summary
 
 
 def test_the_line_layout_has_room_for_the_number_and_works_on_phones():

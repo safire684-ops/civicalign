@@ -26,8 +26,38 @@ class CommitteeMember:
     title: str | None  # "Chairman", "Ranking Member", "Vice Chairman", or None
 
 
+# A seat can be vacant for days or weeks (a resignation or death before a successor is sworn in, as Ohio and Florida
+# were in January 2025), so the roster is never required to hold exactly 100. It must still look like the Senate:
+# every state has one or two senators, and no more than a handful of seats are empty, which catches a truncated file.
+MIN_FILLED = 95
+
+
+def senate_fill_problem(states: list[str]) -> str | None:
+    """Why a list of seated senators' states can't be the current Senate, or None if it can (vacancies allowed)."""
+    per: dict[str, int] = {}
+    for st in states:
+        per[st] = per.get(st, 0) + 1
+    if len(states) > 100:
+        return f"{len(states)} sitting senators; a Senate has at most 100"
+    if any(n > 2 for n in per.values()):
+        return f"more than two senators for {sorted(s for s, n in per.items() if n > 2)}"
+    if len(per) < 50:
+        return f"only {len(per)} states have a senator; every state keeps at least one"
+    if len(states) < MIN_FILLED:
+        return f"only {len(states)} sitting senators; more than {100 - MIN_FILLED} vacancies looks like a broken roster"
+    return None
+
+
+def vacancies(states: list[str]) -> dict[str, int]:
+    """state -> empty seats."""
+    per: dict[str, int] = {}
+    for st in states:
+        per[st] = per.get(st, 0) + 1
+    return {st: 2 - n for st, n in sorted(per.items()) if n < 2}
+
+
 def load_current_senators(path: Path) -> dict[str, Senator]:
-    """Exactly the 100 people seated right now, keyed by bioguide id."""
+    """The people seated right now (100 when no seat is vacant), keyed by bioguide id."""
     people = json.loads(path.read_text())
     out: dict[str, Senator] = {}
     for p in people:

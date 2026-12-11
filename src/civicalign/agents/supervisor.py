@@ -224,13 +224,20 @@ def eb_recount_checks(cfg: Config, raw: dict, record: dict, senator_rows: list[d
     rows = {r["bioguide_id"]: r for r in raw["members"] if r["chamber"] == "Senate" and r["congress"] == str(cfg.congress)}
     seated = raw["seated"]
     scores = {b: float(rows[b][col]) for b in seated if b in rows and rows[b][col] not in ("", None)}
-    out.append(Check("Engine B: 100 seated senators in the roster", len(seated) == 100, f"{len(seated)} seated"))
+    per = {}
+    for st in seated.values():
+        per[st] = per.get(st, 0) + 1
+    filled = len(seated) <= 100 and len(per) == 50 and max(per.values()) <= 2 and len(seated) >= 95
+    out.append(Check("Engine B: seated senators fill the Senate (vacancies allowed)", filled,
+                     f"{len(seated)} seated" + (f"; vacant {sorted(s for s, n in per.items() if n < 2)}" if len(seated) < 100 else "")))
 
     stored = {r["bioguide_id"]: r for r in senator_rows if r["congress"] == cfg.congress}
     bad = [b for b, r in rows.items() if b not in stored or not ((r[col] in ("", None) and stored[b][col] is None)
                                                                   or _eb_close(float(r[col] or "nan"), stored[b][col], 0))]
     bad += [b for b, s in stored.items() if s["seated"] != (b in seated)]
-    out.append(Check("Engine B: every stored senator nominate_dim1 re-read from Voteview", not bad and len(stored) == len(rows),
+    # a seated senator Voteview has no row for yet (sworn in days ago) is stored with no score, never anyone else's
+    bad += [b for b, s in stored.items() if b not in rows and (not s["seated"] or s[col] is not None or s.get("voteview_row"))]
+    out.append(Check("Engine B: every stored senator nominate_dim1 re-read from Voteview", not bad and set(stored) == set(rows) | {b for b in seated if b not in rows},
                      f"{len(rows)} Voteview Senate rows" + (f"; mismatches {bad[:5]}" if bad else "")))
     shown = {s["bioguide_id"]: s["senator_score"]["value"] for s in res["pillar4"]}
     bad = [b for b in seated if (shown.get(b) if b in shown else "missing") != scores.get(b)]
@@ -919,6 +926,9 @@ def site_photo_checks(cfg: Config, core: dict, pages: dict) -> list[Check]:
                   f"{shown} photos; {len(core['senators']) - shown} listed as unavailable")]
 
 
+POLICY_LIMITED_VOTES = 100     # the owner's voting-history policy (December 2026): a warning below 100 career votes
+
+
 def site_roster_checks(cfg: Config, core: dict) -> list[Check]:
     """Who the site calls a current senator, their term dates and the votes behind each position, re-read from the
     raw roster and Voteview member files (not through the builder)."""
@@ -942,8 +952,10 @@ def site_roster_checks(cfg: Config, core: dict) -> list[Check]:
                 if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
                     v[1] += int(float(r["nominate_number_of_votes"]))
     limit = core["meta"].get("limited_votes")
+    if limit != POLICY_LIMITED_VOTES:              # the published threshold must be the approved policy's
+        limit = None
     bad = [s["id"] for s in core["senators"] if s["position"] and (
-        not s.get("votes") or [s["votes"]["career"], s["votes"]["congress"]] != votes.get(s["id"]) or s["votes"]["limited"] != (votes[s["id"]][0] < limit))]
+        not s.get("votes") or [s["votes"]["career"], s["votes"]["congress"]] != votes.get(s["id"]) or s["votes"]["limited"] != (0 < votes[s["id"]][0] < (limit or 0)))]
     out.append(Check("Site: votes behind each position and the limited-history warning recounted", isinstance(limit, int) and limit > 0 and not bad,
                      f"wrong {bad[:5]}" if bad else f"{sum(1 for s in core['senators'] if s.get('votes') and s['votes']['limited'])} flagged below {limit}"))
     return out
@@ -1039,8 +1051,10 @@ def site_core_checks(cfg: Config, raw: dict, core: dict, bridge_status: str) -> 
     wrong = []
     for s in core["senators"]:
         p, row = s["position"], rows.get(s["id"])
-        if p is None or row is None or row["nominate_dim1"] in ("", None):
-            wrong.append(s["id"])
+        unscored = row is None or row["nominate_dim1"] in ("", None)
+        if unscored or p is None:
+            if unscored != (p is None):        # a score must be shown; no score must show no position
+                wrong.append(s["id"])
         elif not _eb_close(p["v"], float(row["nominate_dim1"])) or p["p1"] != _eb_pos(p["v"], 1) or p["p0"] != _eb_pos(p["v"], 0):
             wrong.append(s["id"])
         if s["seated"] != (s["id"] in seated) or (s["seated"] and s["state"] != seated[s["id"]]):
@@ -1057,7 +1071,8 @@ def site_core_checks(cfg: Config, raw: dict, core: dict, bridge_status: str) -> 
     if {c["code"] for c in standing} != set(raw["committees"]):
         wrong.append("set of committees")
     for c in standing:
-        ms = {m["bioguide"]: m for m in data[c["code"]] if m.get("bioguide")}
+        # seated members only (methodology: "seated, scored members"); a departed senator can stay in the file for weeks
+        ms = {m["bioguide"]: m for m in data[c["code"]] if m.get("bioguide") and m["bioguide"] in seated}
         got = {m["id"]: m for m in c["members"]}
         if set(got) != set(ms) or any(got[b]["title"] != ms[b].get("title") for b in got):
             wrong.append(c["code"])

@@ -85,15 +85,15 @@ def test_the_votes_behind_each_position_match_voteview(core):
     for s in core["senators"]:
         if s["position"]:
             assert [s["votes"]["career"], s["votes"]["congress"]] == counts[s["id"]], s["name"]
-            assert s["votes"]["limited"] == (s["votes"]["career"] < 300)
+            assert s["votes"]["limited"] == (1 <= s["votes"]["career"] < 100)
         else:
             assert s["votes"] is None
 
 
 def test_the_threshold_is_published_and_the_same_everywhere(core):
-    assert BS.LIMITED_VOTES == 300 and core["meta"]["limited_votes"] == 300
+    assert BS.LIMITED_VOTES == 100 and core["meta"]["limited_votes"] == 100 and S.POLICY_LIMITED_VOTES == 100
     assert "Limited voting history — interpret this position cautiously." in TEMPLATE
-    assert "not a statistical confidence level" in TEMPLATE
+    assert "not a statistical confidence level" in TEMPLATE and "voting-history policy" in TEMPLATE
 
 
 @pytest.mark.parametrize("view", ["async function vSenator(", "async function vCompare(", "async function vCommittees(", "function vSenate("])
@@ -120,4 +120,10 @@ def test_the_checker_catches_roster_and_vote_mistakes(core):
     bad = copy.deepcopy(core)
     s = next(x for x in bad["senators"] if x["votes"])
     s["votes"]["limited"] = not s["votes"]["limited"]
+    assert failed(S.site_roster_checks(DEFAULT, bad), "Site: votes behind")
+
+
+def test_the_checker_refuses_a_threshold_that_isnt_the_policy(core):
+    bad = copy.deepcopy(core)
+    bad["meta"]["limited_votes"] = 300
     assert failed(S.site_roster_checks(DEFAULT, bad), "Site: votes behind")

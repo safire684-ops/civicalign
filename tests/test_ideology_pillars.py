@@ -225,7 +225,7 @@ def test_real_pillar5_recomputes_from_raw_files(real):
     from civicalign.sources.population import USPS
     pop = {USPS[n]: v for n, v in pops.items() if n in USPS}
     count = {}
-    for b in scores:
+    for b in seated:            # a state's weight is shared among ALL its seated senators; an unscored one's share is left out
         count[seated[b]] = count.get(seated[b], 0) + 1
     # independent: integer weights (pop * 2 / seats), a weighted mean, and a walk to half for the weighted median
     pts = sorted((scores[b], pop[seated[b]] * 2 // count[seated[b]]) for b in scores)

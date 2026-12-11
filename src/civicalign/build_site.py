@@ -167,9 +167,10 @@ def bill_details(cfg: Config, bills: list[dict]) -> dict[str, dict]:
     return out
 
 
-# A voting position resting on fewer recorded votes than this gets a "limited voting history" warning. It is a plain
-# rule, not a statistical confidence level: under half of one full year of Senate roll calls (659 in 2025).
-LIMITED_VOTES = 300
+# CivicAlign's voting-history policy (set by the owner, December 2026): a Voteview position resting on 1-99 recorded
+# career votes (House and Senate) carries a "limited voting history" warning; 100 or more is shown normally; no
+# published score shows "Not enough voting data". A policy, not a statistical confidence level.
+LIMITED_VOTES = 100
 
 
 def roster_terms(cfg: Config) -> dict[str, dict]:
@@ -199,7 +200,7 @@ def recorded_votes(cfg: Config) -> dict[str, dict]:
             if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
                 v["congress"] += int(float(n))
     for v in out.values():
-        v["limited"] = v["career"] < LIMITED_VOTES
+        v["limited"] = 0 < v["career"] < LIMITED_VOTES
     return out
 
 
@@ -328,6 +329,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
         v = scores.get(s["id"])
         pos = e["senator_score"] if e else ({"m": "p4.senator_score", "s": "AVAILABLE", "v": v, "d": BP.fmt(v, 3),
                                              "p0": DS.position_text(v, 0), "p1": DS.position_text(v, 1)} if v is not None else None)
+        if pos is not None and pos.get("s") != "AVAILABLE":
+            pos = None          # a senator Voteview hasn't scored yet (e.g. sworn in days ago) has no position, never an empty one
         senators.append({
             "id": s["id"], "name": e["name"] if e else s["name"], "last": s["last_name"], "party": e["party"] if e else PARTY.get(s["party"], s["party"]),
             "party_name": LETTER.get(e["party"], e["party"]) if e else s["party"], "caucus": s["caucus"], "state": s["state"], "state_name": BP.STATE_NAMES.get(s["state"], s["state"]),
@@ -341,7 +344,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     party = {s["id"]: s for s in senators}
     committees = []
     for c in d["p6"]["committees"]:
-        roster = sorted((m for m in members.get(c["code"], []) if m["id"] in party), key=lambda m: (party[m["id"]]["party"], party[m["id"]]["last"]))
+        # only seated senators: after a senator leaves, the committee file can list them until the committees are updated
+        roster = sorted((m for m in members.get(c["code"], []) if m["id"] in party and party[m["id"]]["seated"]), key=lambda m: (party[m["id"]]["party"], party[m["id"]]["last"]))
         flow = c["bills"]
         committees.append({
             **{k: c[k] for k in ("code", "name", "official_name", "name_source", "name_retrieved", "left_out", "sentence",
