@@ -31,12 +31,8 @@ It never changes the website: every correction needs a person's approval.
 | The quote behind each AI-drafted bill fact appears in the official text it cites | GovInfo bill text, U.S. Code, Federal Register, public laws |
 | How current the data is | the site's own dates |
 
-**Not covered yet** (listed in every report):
-- site wording that isn't tied to a record;
-- nominations;
-- committee roll calls and bill-flow counts;
-- state survey estimates;
-- whether the site's own explanations of source differences are right.
+**Not covered yet:** see `COVERAGE.md` for the full map of the website and a suggested order for expanding
+the checker. Every report lists these gaps too.
 
 ## Results
 
@@ -51,9 +47,14 @@ Each claim is classified as **Verified**, **Potentially Incorrect**, **Outdated*
 Findings are sorted by severity, serious first. Serious means a wrong vote, count, score, party, state, seat,
 caution or bill fact.
 
-Each report lists:
-- every check, with whether it ran (and if not, why);
-- how many items it compared;
+Each report has three separate parts:
+1. **Checked against official sources by fixed rules** (the daily stage), with its findings.
+2. **Reviewed by AI**: how many AI-written claims Claude has reviewed, when, and its findings.
+3. **Not yet checked**: AI-written claims still waiting for the AI review, any check that didn't run today and
+   why, and the parts of the site the checker doesn't cover yet.
+
+Each report also lists:
+- how many items each check compared;
 - every source read, with the time it was read and a SHA-256 of what came back.
 
 Where reports appear:

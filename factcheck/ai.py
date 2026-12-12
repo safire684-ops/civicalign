@@ -113,6 +113,16 @@ def recorded(site: Site, path: Path = LEDGER) -> list[CheckResult]:
     return [r]
 
 
+def summary(site: Site, path: Path = LEDGER) -> dict:
+    """How far the AI review has got, for part 2 and part 3 of the report."""
+    cs, done = claims(site), read_ledger(path)
+    have = [done[c["key"]] for c in cs if c["key"] in done]
+    return {"claims": len(cs), "reviewed": len(have), "verified": sum(1 for v in have if v["status"] == VERIFIED),
+            "flagged": sum(1 for v in have if v["status"] != VERIFIED),
+            "last_run": max((v["checked_at"] for v in have), default="")[:10] or None,
+            "held_on_site": ((site.core.get("meta") or {}).get("factcheck") or {}).get("held", 0)}
+
+
 def _prompt(label: str, items: list[dict]) -> str:
     parts = [f"Bill: {label}. Check each claim against its official text.\n"]
     for c in items:

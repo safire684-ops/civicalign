@@ -34,4 +34,4 @@ def run(site_base: str = LIVE, fetch: Fetcher | None = None, ledger: Path = ai.L
             results.append(not_run(check.__name__, title, "deterministic", f"the check itself failed: {type(e).__name__}: {e}"))
             crashes.append(f"{check.__name__}: {type(e).__name__}: {e}")
     results += ai.recorded(site, ledger)
-    return report.build(results, site.base, fetch.used, fetch.failed, site.missing), crashes
+    return report.build(results, site.base, fetch.used, fetch.failed, site.missing, ai.summary(site, ledger)), crashes

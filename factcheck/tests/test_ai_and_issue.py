@@ -128,12 +128,27 @@ class Issue(unittest.TestCase):
     def test_the_body_fits_github(self):
         body = issue.body(a_report(200), "run")
         self.assertLessEqual(len(body), issue.MAX_BODY)
-        self.assertIn("more findings are in the full report", body)
+        self.assertIn("more findings in this part are in the full report", body)
 
     def test_the_report_shows_coverage_and_every_findings_evidence(self):
         md = report.markdown(a_report(1))
-        for words in ("## Coverage", "Not covered yet", "Claim: Claim 0", "Evidence: e", "Why flagged: r", "[source 1](https://s)"):
+        for words in ("Claim: Claim 0", "Evidence: e", "Why flagged: r", "[source 1](https://s)", "Not covered by the checker yet"):
             self.assertIn(words, md)
+
+    def test_the_report_keeps_source_checks_ai_reviews_and_unchecked_items_apart(self):
+        det = CheckResult("x", "X", "deterministic")
+        det.flag(status=INCORRECT, severity=SERIOUS, claim="Rule claim", where="w", sources=["https://s"], evidence="e", reason="r")
+        rev = CheckResult("ai_claims", "AI", "ai")
+        rev.flag(status=INCORRECT, severity=SERIOUS, claim="AI claim", where="w", sources=["https://t"], evidence="e", reason="r")
+        down = CheckResult("y", "Y check", "deterministic", ran=False, not_run_reason="source down")
+        rep = report.build([det, rev, down], LIVE, {}, {}, {}, {"claims": 10, "reviewed": 1, "verified": 0, "flagged": 1, "last_run": "2026-12-12"})
+        md = report.markdown(rep)
+        one, two, three = md.index("## 1. Checked against official sources"), md.index("## 2. Reviewed by AI"), md.index("## 3. Not yet checked")
+        self.assertTrue(one < md.index("Rule claim") < two < md.index("AI claim") < three)
+        self.assertIn("**9 AI-written claims have no AI review yet.**", md[three:])
+        self.assertIn("**Didn't run today:** Y check: source down", md[three:])
+        self.assertIn("Claude reviewed 1 of the site's 10", md[two:three])
+        self.assertEqual({f["claim"]: f["stage"] for f in rep["findings"]}, {"Rule claim": "deterministic", "AI claim": "ai"})
 
 
 if __name__ == "__main__":
