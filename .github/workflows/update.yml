@@ -57,6 +57,7 @@ on:
       - ".github/workflows/update.yml"
       - "data/photos/**"
       - "data/legislative/**"
+      - "factcheck/results/**"   # fact-check verdicts and approvals decide which new AI-written claims are shown
   schedule:
     - cron: "0 11 * * *"   # every day 11:00 UTC (06:00 Eastern, 07:00 during DST)
   workflow_dispatch:        # plus a "Run workflow" button for doing it by hand

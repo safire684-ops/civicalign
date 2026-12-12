@@ -1,0 +1,70 @@
+# CivicAlign's independent fact checker (factcheck/, see factcheck/README.md).
+#
+# It reads the PUBLISHED website and the official sources directly (Voteview, the congress-legislators roster,
+# GovInfo bill text and bill status, the U.S. Code, the Federal Register, the Census file) and compares them by
+# fixed rules. It shares no code with the daily update and never reads its build or its checks.
+#
+# It only reports. It can't change the website: this workflow has no permission to write to the repository
+# or to Pages. Findings go to the run page, the run's files and one GitHub issue, "CivicAlign fact-check report".
+#
+# The AI stage (Claude reviewing AI-written bill facts) doesn't run here: it uses the owner's Claude Code
+# sign-in on their own computer, at no extra cost. This report shows its committed results and what it hasn't
+# covered yet.
+
+name: Fact check
+
+on:
+  schedule:
+    - cron: "30 15 * * *"   # every day 15:30 UTC, after the daily update (11:00 UTC) has published
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "factcheck/**"
+      - ".github/workflows/factcheck.yml"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: fact-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: The fact checker's own tests (offline, standard library only)
+        run: python -m unittest discover -s factcheck/tests -t .
+
+      - name: Check the published website against official sources
+        run: python -m factcheck run --out factcheck-report
+
+      - name: Show the report on the run page
+        if: always()
+        run: |
+          if [ -f factcheck-report/report.md ]; then head -c 900000 factcheck-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          else echo "The fact checker wrote no report: see the step above." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Keep the full report with the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: factcheck-report
+          path: factcheck-report/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Update the fact-check issue
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('factcheck-report/report.json') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m factcheck issue factcheck-report

@@ -499,3 +499,24 @@ the same name and state, Voteview's list of who could vote on that roll call set
   confidence level, and they change no calculation. The national and state population-weighted figures are
   untouched; the separate question of unscored senators in those averages is still open. The supervisor recounts
   every count and caution from the raw file, and fails if the published thresholds aren't the approved policy's.
+
+## AI-written claims and the independent fact checker (December 12, 2026)
+
+The owner's policy for AI-written content:
+- **New AI-written claims** (bill facts, and the text of AI explanations) are held off the site until either the
+  independent fact checker's AI review finds them Verified against the official text they cite, or a person
+  approves them. The build applies this rule (`src/civicalign/factcheck_gate.py`), and the supervisor recounts it
+  with separate code.
+- **Claims already published on December 12, 2026** (506 bill facts) stay up. The fact checker reports on them
+  for review. Nothing removes or rewrites them automatically, and corrections need a person's approval.
+
+How the fact checker works:
+- It lives in `factcheck/`, shares no code with this pipeline, and reads only the published site and the official
+  sources.
+- Every day it compares the published roster, scores, cautions, Senate figures, roll calls, individual votes,
+  committees, bill status and the quotes behind bill facts with their sources.
+- It recomputes the population-weighted average by the rule documented above. It never changes a calculation.
+- Its findings are classified as Verified, Potentially Incorrect, Outdated, Inconsistent or Unable to Verify, each
+  with its evidence and sources, serious ones first.
+
+See `factcheck/README.md`.
