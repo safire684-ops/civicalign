@@ -390,7 +390,16 @@ def bill_fact_quotes(site: Site, fetch: Fetcher) -> CheckResult:
     """Each AI-drafted bill fact cites exact words. This checks the words are in the official text it names. It
     doesn't decide whether the claim is right: that is the AI stage's job, or a person's."""
     r = CheckResult("quotes", "The quotes behind AI-drafted bill facts appear in the official text", "deterministic")
-    c, texts, loose_matches = _congress(site), {}, 0
+    c, texts, loose_matches, before = _congress(site), {}, 0, 0
+
+    def opened(url):
+        if url not in texts:
+            try:
+                texts[url] = O.official_text(fetch, url)
+            except SourceError as e:
+                texts[url] = e
+        return texts[url]
+
     for b in site.files.get("bills") or []:
         k = b.get("key_facts")
         for e in b.get("explanations") or []:
@@ -410,12 +419,7 @@ def bill_fact_quotes(site: Site, fetch: Fetcher) -> CheckResult:
                 r.flag(status=UNVERIFIABLE, severity=MINOR, claim=f.get("claim", ""), where=where, sources=[b.get("url") or METHODOLOGY],
                        evidence=f"The fact cites \"{f.get('source')}\", a source form this checker can't look up yet.", reason="The cited source couldn't be opened.")
                 continue
-            if url not in texts:
-                try:
-                    texts[url] = O.official_text(fetch, url)
-                except SourceError as e:
-                    texts[url] = e
-            text = texts[url]
+            text = opened(url)
             if isinstance(text, SourceError):
                 r.flag(status=UNVERIFIABLE, severity=MINOR, claim=f.get("claim", ""), where=where, sources=[url],
                        evidence=str(text), reason="The cited source couldn't be opened.")
@@ -425,17 +429,25 @@ def bill_fact_quotes(site: Site, fetch: Fetcher) -> CheckResult:
                 r.ok()
                 loose_matches += how == "loose"
                 continue
+            older = O.edition_before(url, c) if f.get("side") == "fails" else None
+            if older and not isinstance(opened(older[0]), SourceError) and opened(older[0]).find(f.get("quote") or "")[0] is not None:
+                r.ok()          # describes the law without the bill, which is the Code before this Congress changed it
+                before += 1
+                continue
             near = text.anchor(f.get("quote") or "")
             diff = text.differences(f.get("quote") or "", near) if near is not None else []
             closest = (f" Differences from the closest official passage: {'; '.join(diff)}." if diff else "") + \
                       (f" That passage reads: \"{text.plain[near:near + 300]}...\"" if near is not None else " None of its wording was found there.")
             small = 0 < len(diff) <= 2 and not any(ch.isdigit() for d in diff for ch in d) and \
                 sum(len(re.findall(r'"([^"]*)"', d)[0].split()) for d in diff if re.findall(r'"([^"]*)"', d)) <= 2
-            r.flag(status=UNVERIFIABLE, severity=MINOR if small else MODERATE, claim=f.get("claim", ""), where=where, sources=[url],
+            r.flag(status=UNVERIFIABLE, severity=MINOR if small else MODERATE, claim=f.get("claim", ""), where=where, sources=[url] + ([older[0]] if older else []),
                    evidence=f"The fact quotes \"{(f.get('quote') or '')[:400]}\", but those words aren't in {f.get('source')} "
-                            f"(text version {version}).{closest}",
+                            f"(text version {version}{f', nor in its {older[1]} edition' if older else ''}).{closest}",
                    reason="The quote behind this AI-drafted fact isn't word for word in the official text it cites, so the quote "
                           "doesn't prove the claim. The claim may still be right; it needs the AI review or a person.")
+    if before:
+        r.notes.append(f"{before} facts about the law without the bill match the U.S. Code edition from before this Congress "
+                       "(today's Code already includes the bill's changes).")
     if loose_matches:
         r.notes.append(f"{loose_matches} quotes match only when spacing, quotation marks, dash style or capitals are ignored.")
     return r

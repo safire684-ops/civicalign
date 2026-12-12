@@ -105,5 +105,15 @@ def text_url(source: str, congress: int, kind: str, number: str, version: str) -
     return None
 
 
+def edition_before(url: str | None, congress: int) -> tuple[str, int] | None:
+    """For a U.S. Code link: the yearly edition in force when this Congress began, before any of its laws changed
+    the Code. A fact about the law *without* a bill describes that edition: once the bill is law, today's Code
+    already includes its changes. None for anything that isn't a U.S. Code link."""
+    if not url or "/link/uscode/" not in url:
+        return None
+    year = 1789 + 2 * (congress - 1) - 1          # the 119th Congress began in 2025, so the 2024 edition
+    return url.replace("?link-type=html", f"?year={year}&link-type=html"), year
+
+
 def official_text(fetch: Fetcher, url: str) -> Text:
     return Text(fetch.text(url), is_plain=False)

@@ -65,7 +65,7 @@ def claims(site: Site, bills: list[dict] | None = None) -> list[dict]:
             out.append({"key": claim_key(b["id"], f.get("claim"), f.get("quote"), f.get("source")), "bill": b["id"], "label": b["label"],
                         "type": b["type"], "number": b["number"], "version": k.get("text_version") or b.get("text_version"),
                         "id": f.get("id"), "claim": f.get("claim"), "quote": f.get("quote"), "source": f.get("source"),
-                        "must_say": bool(f.get("must_say")), "where": site.link(f"bills/{b['id']}")})
+                        "must_say": bool(f.get("must_say")), "side": f.get("side"), "where": site.link(f"bills/{b['id']}")})
         for n, e in enumerate(b.get("explanations") or []):
             if e.get("text"):
                 out.append({"key": claim_key(b["id"], e.get("text"), None, "explanation"), "bill": b["id"], "label": b["label"],
@@ -154,6 +154,15 @@ def ask_claude(prompt: str, model: str | None = None, timeout: int = 600) -> lis
     return data.get("verdicts", [])
 
 
+def _open(fetch: Fetcher, texts: dict, url: str | None):
+    if url and url not in texts:
+        try:
+            texts[url] = O.official_text(fetch, url)
+        except SourceError as e:
+            texts[url] = e
+    return texts.get(url) if url else None
+
+
 def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int | None = None, model: str | None = None,
           ask=ask_claude, path: Path = LEDGER, redo: bool = False, log=print, bills: list[dict] | None = None) -> dict:
     """Check claims one bill at a time and append the verdicts. Claims with a verdict are skipped unless `redo`."""
@@ -162,13 +171,14 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
     todo = todo[:limit] if limit else todo
     by_bill, texts, tally = defaultdict(list), {}, defaultdict(int)
     for c in todo:
-        url = O.text_url(c["source"] or "", int(site.core["meta"]["congress"]), c["type"], c["number"], c["version"])
-        if url and url not in texts:
-            try:
-                texts[url] = O.official_text(fetch, url)
-            except SourceError as e:
-                texts[url] = e
-        text = texts.get(url) if url else None
+        congress = int(site.core["meta"]["congress"])
+        url = O.text_url(c["source"] or "", congress, c["type"], c["number"], c["version"])
+        text = _open(fetch, texts, url)
+        older = O.edition_before(url, congress) if c.get("side") == "fails" and c["quote"] else None
+        if older and hasattr(text, "find") and text.find(c["quote"])[0] is None:
+            old = _open(fetch, texts, older[0])      # the law without the bill: the Code before this Congress changed it
+            if hasattr(old, "find") and old.find(c["quote"])[0] is not None:
+                url, text = older[0], old
         if not hasattr(text, "find"):
             _append(path, c, url or "", UNVERIFIABLE, "Not sent to the AI: its cited source couldn't be opened.", "", "deterministic")
             tally[UNVERIFIABLE] += 1

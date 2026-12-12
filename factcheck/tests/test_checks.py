@@ -183,6 +183,19 @@ class Quotes(unittest.TestCase):
         self.assertEqual((f.status, f.severity), (UNVERIFIABLE, MODERATE))
         self.assertIn('quote has "$9,000,000" where the official text has "$5,000,000"', f.evidence)
 
+    def test_a_fact_about_the_law_without_the_bill_is_checked_against_the_code_before_it(self):
+        core, files = F.changed()
+        files["bills"][0]["key_facts"]["facts"] = [
+            {"id": 1, "claim": "Without S. 5, decisions to release are shielded.", "quote": "the detention or release of any alien", "source": "8 U.S.C. 1226", "side": "fails"},
+            {"id": 2, "claim": "With S. 5, ...", "quote": "the detention or release of any alien", "source": "8 U.S.C. 1226", "side": "passes"}]
+        now, then = O.text_url("8 U.S.C. 1226", F.C, "s", "5", "es"), O.edition_before(O.text_url("8 U.S.C. 1226", F.C, "s", "5", "es"), F.C)
+        self.assertEqual(then, ("https://www.govinfo.gov/link/uscode/8/1226?year=2024&link-type=html", 2024))
+        r = K.bill_fact_quotes(*site_and_fetch(core, files, **{now: "<p>regarding the detention of any alien</p>", then[0]: "<p>regarding the detention or release of any alien</p>"}))
+        self.assertEqual(r.verified, 1, "only the fact about the law without the bill may match the older Code")
+        self.assertEqual([f.claim for f in r.findings], ["With S. 5, ..."])
+        self.assertTrue(any("2024" not in n and "before this Congress" in n for n in r.notes))
+        self.assertIsNone(O.edition_before(O.text_url("bill", F.C, "s", "5", "es"), F.C))
+
     def test_unknown_source_forms_are_reported_not_guessed(self):
         core, files = F.changed()
         files["bills"][0]["key_facts"]["facts"][0]["source"] = "Executive Order 1"
