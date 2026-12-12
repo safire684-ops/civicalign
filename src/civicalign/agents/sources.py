@@ -36,11 +36,13 @@ def _senator_scores(path: Path) -> str | None:
 
 
 def _roster(path: Path) -> str | None:
-    """The roster decides who counts as seated, so an exact 100 is required."""
+    """The roster decides who counts as seated: it must look like the Senate, with vacancies allowed."""
+    from ..sources.rosters import senate_fill_problem
     people = json.loads(path.read_text())
     sens = [p for p in people if p["terms"][-1]["type"] == "sen"]
-    if len(sens) != 100:
-        return f"{len(sens)} sitting senators; a Senate has 100"
+    problem = senate_fill_problem([p["terms"][-1]["state"] for p in sens])
+    if problem:
+        return problem
     if any("bioguide" not in p["id"] for p in sens):
         return "a senator is missing a bioguide id, which is the join key"
     return None

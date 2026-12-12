@@ -129,9 +129,10 @@ def test_every_senator_has_a_photo_or_is_listed_as_unavailable(built):
             assert s["photo"] == f"photos/{s['id']}.jpg" and pages[s["photo"]] == (PH.home(DEFAULT) / f"{s['id']}.jpg").read_bytes()
         else:
             assert s["id"] in m["unavailable"], s["name"]
-    assert sum(1 for s in core["senators"] if s["photo"]) >= 100
-    seated = [s for s in core["senators"] if s["seated"]]
-    assert sum(1 for s in seated if not s["photo"]) <= 2, "only a genuinely missing official photo falls back to initials"
+    for s in core["senators"]:
+        if not s["photo"]:            # a new senator's official photo can take weeks to appear; it must have been looked for
+            assert [t["url"].split("/")[2] for t in m["unavailable"][s["id"]]["tried"]] == ["unitedstates.github.io", "bioguide.congress.gov"] or \
+                s["id"] in PH.DIRECTORY_FIRST, s["name"]
 
 
 def test_the_checker_catches_a_wrong_or_missing_photo(built):

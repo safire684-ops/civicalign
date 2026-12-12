@@ -38,6 +38,28 @@ def _read(path: Path) -> dict | None:
     return json.loads(path.read_text()) if path.exists() else None
 
 
+def roster_items(cfg: Config = DEFAULT) -> list[tuple[str, str, str]]:
+    """(level, code, text) for vacant seats and for committee lists naming senators who are no longer seated."""
+    out = []
+    if not cfg.roster_json.exists():
+        return out
+    from .sources import rosters as RO
+    seated = RO.load_current_senators(cfg.roster_json)
+    empty = RO.vacancies([x.state for x in seated.values()])
+    n = sum(empty.values())
+    out.append(("warn" if empty else "ok", "senate_vacancies",
+                f"{n} Senate {'seat is' if n == 1 else 'seats are'} vacant on the current roster: {', '.join(empty)}." if empty
+                else "All 100 Senate seats are filled on the current roster."))
+    if cfg.committees_json.exists():
+        listed = {m.get("bioguide") for k, ms in json.loads(cfg.committees_json.read_text()).items()
+                  if len(k) == 4 and k.startswith(("SS", "SL")) for m in ms if m.get("bioguide")}
+        stale = sorted(listed - set(seated))
+        if stale:
+            out.append(("warn", "committees_stale", f"The committee lists still name {len(stale)} {'senator' if len(stale) == 1 else 'senators'} no longer "
+                        "seated, which happens until the Senate updates its committees. The site lists only seated members."))
+    return out
+
+
 def report(cfg: Config = DEFAULT, today: date | None = None) -> dict:
     """Worked out only from saved files, so a build and its recheck see the same answer."""
     snap = I.snapshot(cfg)
@@ -93,6 +115,10 @@ def report(cfg: Config = DEFAULT, today: date | None = None) -> dict:
             add("warn", "record_pages_changed", f"The Congressional Record changed its pages for these roll calls, and they were read again: {', '.join(rec['pages_changed'][:10])}.")
         if rec.get("ahead_of_voteview"):
             add("warn", "voteview_behind", f"{len(rec['ahead_of_voteview'])} roll calls are in the Congressional Record but not in Voteview yet: {', '.join(rec['ahead_of_voteview'][:10])}.")
+
+    # the roster: vacancies, and committee lists that still name departed senators (both normal around a new Congress)
+    for item in roster_items(cfg):
+        add(*item)
 
     # senator photos
     from . import photos as PH

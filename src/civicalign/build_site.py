@@ -167,9 +167,21 @@ def bill_details(cfg: Config, bills: list[dict]) -> dict[str, dict]:
     return out
 
 
-# A voting position resting on fewer recorded votes than this gets a "limited voting history" warning. It is a plain
-# rule, not a statistical confidence level: under half of one full year of Senate roll calls (659 in 2025).
+# CivicAlign's voting-history display policy (set by the owner, December 2026). It changes only how an individual
+# score is shown, never any calculation. Recorded career votes (House and Senate):
+#   1-99    the score with a red caution     100-299  the score with a yellow caution     300+  the score, normally
+# A senator with no published Voteview score shows "Not enough voting data". Not a statistical confidence level.
+VERY_LIMITED_VOTES = 100
 LIMITED_VOTES = 300
+
+
+def caution(career: int) -> str | None:
+    """The display caution for a score resting on `career` recorded votes."""
+    if 0 < career < VERY_LIMITED_VOTES:
+        return "very_limited"
+    if VERY_LIMITED_VOTES <= career < LIMITED_VOTES:
+        return "limited"
+    return None
 
 
 def roster_terms(cfg: Config) -> dict[str, dict]:
@@ -199,7 +211,7 @@ def recorded_votes(cfg: Config) -> dict[str, dict]:
             if r["congress"] == str(cfg.congress) and r["chamber"] == "Senate":
                 v["congress"] += int(float(n))
     for v in out.values():
-        v["limited"] = v["career"] < LIMITED_VOTES
+        v["caution"] = caution(v["career"])
     return out
 
 
@@ -328,6 +340,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
         v = scores.get(s["id"])
         pos = e["senator_score"] if e else ({"m": "p4.senator_score", "s": "AVAILABLE", "v": v, "d": BP.fmt(v, 3),
                                              "p0": DS.position_text(v, 0), "p1": DS.position_text(v, 1)} if v is not None else None)
+        if pos is not None and pos.get("s") != "AVAILABLE":
+            pos = None          # a senator Voteview hasn't scored yet (e.g. sworn in days ago) has no position, never an empty one
         senators.append({
             "id": s["id"], "name": e["name"] if e else s["name"], "last": s["last_name"], "party": e["party"] if e else PARTY.get(s["party"], s["party"]),
             "party_name": LETTER.get(e["party"], e["party"]) if e else s["party"], "caucus": s["caucus"], "state": s["state"], "state_name": BP.STATE_NAMES.get(s["state"], s["state"]),
@@ -341,7 +355,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     party = {s["id"]: s for s in senators}
     committees = []
     for c in d["p6"]["committees"]:
-        roster = sorted((m for m in members.get(c["code"], []) if m["id"] in party), key=lambda m: (party[m["id"]]["party"], party[m["id"]]["last"]))
+        # only seated senators: after a senator leaves, the committee file can list them until the committees are updated
+        roster = sorted((m for m in members.get(c["code"], []) if m["id"] in party and party[m["id"]]["seated"]), key=lambda m: (party[m["id"]]["party"], party[m["id"]]["last"]))
         flow = c["bills"]
         committees.append({
             **{k: c[k] for k in ("code", "name", "official_name", "name_source", "name_retrieved", "left_out", "sentence",
@@ -358,7 +373,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     trim = lambda n: {k: n[k] for k in ("v", "d", "m", "p0", "p1", "pts", "s", "r") if k in n}
     core = {
         "meta": {**{k: d["meta"][k] for k in ("input_key", "congress", "measurement_date", "committee_observed", "score_column", "aip_wave",
-                                              "population", "bridge", "method_status", "identity_source")}, "limited_votes": LIMITED_VOTES,
+                                              "population", "bridge", "method_status", "identity_source")},
+                 "voting_history": {"very_limited_below": VERY_LIMITED_VOTES, "limited_below": LIMITED_VOTES},
                  "input_versions": O["meta"]["input_versions"], "latest_archive_retrieved": O["meta"]["latest_archive_retrieved"],
                  "legislative": {"generated_at": drop["manifest"]["generated_at"], "imported_at": drop["manifest"]["imported_at"],
                                  "counts": drop["meta"]["counts"], "notes": drop["meta"]["notes"], "files": drop["manifest"]["files"]}},

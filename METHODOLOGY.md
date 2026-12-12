@@ -473,7 +473,7 @@ the same name and state, Voteview's list of who could vote on that roll call set
   site being up. A senator with no official photo anywhere shows initials and is listed in Data checks; the
   supervisor fails a build where a saved photo changed, is missing, or was swapped for initials.
 
-## Who counts as a current senator, term dates, and limited voting history (December 11, 2026)
+## Who counts as a current senator, term dates, and voting history (December 11, 2026)
 
 - **Current senators** are exactly the senators in the verified roster (`legislators-current.json`, from the
   unitedstates/congress-legislators project, refreshed daily). A senator sworn in after the 50degrees export was made
@@ -487,7 +487,15 @@ the same name and state, Voteview's list of who could vote on that roll call set
 - **Votes behind a position:** for each senator the site shows how many recorded votes Voteview's DW-NOMINATE estimate
   uses, summed over every Congress and chamber in Voteview's member file. DW-NOMINATE places House and Senate members on
   one scale, so a new senator who served in the House has those votes behind their position too.
-- **Limited voting history:** a position resting on fewer than **300** recorded votes carries the warning "Limited voting
-  history — interpret this position cautiously." 300 is under half of one full year of Senate roll calls (659 in 2025).
-  It's a plain rule, not a statistical confidence level. Voteview publishes no margin of error for these scores, so
-  none is claimed. The score itself is never changed. The supervisor recounts every number and flag from the raw file.
+- **Voting-history display policy (set by the owner, December 2026).** By recorded career votes, counted across House
+  and Senate service as Voteview's scores are:
+  - **1–99:** the official Voteview score with a red caution, "Very limited voting history — this score may not be reliable yet."
+  - **100–299:** the score with a yellow caution, "Limited voting history — interpret cautiously."
+  - **300 or more:** the score, shown normally.
+  - **No published Voteview score:** "Not enough voting data". A score is never invented or estimated.
+
+  The exact vote count is shown with every score. Each caution is written out and marked ⚠ (and by a dashed ring on
+  the Senate chart), so colour is never the only signal. The thresholds are a display policy, not a statistical
+  confidence level, and they change no calculation. The national and state population-weighted figures are
+  untouched; the separate question of unscored senators in those averages is still open. The supervisor recounts
+  every count and caution from the raw file, and fails if the published thresholds aren't the approved policy's.

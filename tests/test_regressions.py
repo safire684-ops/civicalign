@@ -16,9 +16,22 @@ from civicalign.sources import rosters, voteview
 from statistics import median
 
 
-def test_roster_is_exactly_100():
+def test_roster_fills_the_senate():
+    """Every state has one or two senators and at most 100 sit. A vacancy (a resignation before a successor is sworn
+    in) is allowed: requiring exactly 100 would stop every update until the seat is filled."""
     roster = rosters.load_current_senators(DEFAULT.roster_json)
-    assert len(roster) == 100
+    assert rosters.senate_fill_problem([s.state for s in roster.values()]) is None
+
+
+def test_the_fill_rule_allows_vacancies_and_refuses_a_broken_roster():
+    full = [st for st in [f"S{i:02d}" for i in range(50)] for _ in range(2)]
+    assert rosters.senate_fill_problem(full) is None
+    assert rosters.senate_fill_problem(full[1:]) is None and rosters.vacancies(full[1:]) == {"S00": 1}
+    assert rosters.senate_fill_problem(full[:-2] + ["S00"])        # three for one state
+    assert rosters.senate_fill_problem(full[2:])                   # a state with no senator
+    six_vacant = [st for i, st in enumerate(full) if not (i % 2 and i < 12)]       # one seat empty in six states: 94
+    assert len(six_vacant) == 94 and rosters.senate_fill_problem(six_vacant)       # more vacancies than a real Senate has
+    assert rosters.senate_fill_problem(full + ["S00"])            # 101
 
 
 def test_seat_dedupe_drops_departed_members():
@@ -44,7 +57,9 @@ def test_seat_dedupe_drops_departed_members():
     )
 
     assert len(naive) > 100, "fixture changed: expected surplus rows in the raw file"
-    assert len(deduped) == 100
+    with DEFAULT.members_csv.open() as fh:
+        voted = {r["bioguide_id"] for r in csv.DictReader(fh) if r["chamber"] == "Senate" and r["congress"] == str(DEFAULT.congress) and r[DEFAULT.score_column]}
+    assert len(deduped) == len(set(roster) & voted), "one score per seated senator Voteview has scored, never a predecessor's"
     assert abs(median(naive) - median(deduped.values())) > 0.01, (
         "the dedupe must actually move the median, or this guard is untested"
     )
@@ -114,8 +129,8 @@ def test_icpsr_is_not_a_usable_join_key():
     senators = [p for p in people if p["terms"][-1]["type"] == "sen"]
 
     with_icpsr = [p for p in senators if "icpsr" in p["id"]]
-    assert len(senators) == 100
-    assert len(with_icpsr) < 100, "if this ever passes, ICPSR became usable"
+    assert rosters.senate_fill_problem([p["terms"][-1]["state"] for p in senators]) is None
+    assert len(with_icpsr) < len(senators), "if this ever passes, ICPSR became usable"
 
     # bioguide is complete, which is why the pipeline joins on it
     assert all("bioguide" in p["id"] for p in senators)

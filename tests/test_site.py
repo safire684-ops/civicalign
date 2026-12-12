@@ -195,7 +195,8 @@ def test_senate_and_committee_numbers_are_engine_b_s(built):
     for st in p["p4"]["states"]:
         for e in st["senators"]:
             mine = next(x for x in built["core"]["senators"] if x["id"] == e["id"])
-            assert mine["position"] == e["senator_score"] and mine["party"] == e["party"]
+            want = e["senator_score"] if e["senator_score"]["s"] == "AVAILABLE" else None   # unscored: no position at all
+            assert mine["position"] == want and mine["party"] == e["party"]
 
 
 def test_build_pages_output_does_not_depend_on_the_site():
@@ -206,7 +207,7 @@ def test_build_pages_output_does_not_depend_on_the_site():
 # ---- what must stay unavailable ----
 def test_the_state_comparison_stays_unavailable(built):
     seated = [s for s in built["core"]["senators"] if s["seated"]]
-    assert len(seated) == 100
+    assert {s["id"] for s in seated} == set(BS.roster_terms(DEFAULT)) and len(seated) <= 100
     for s in seated:
         assert s["public"]["distance"]["s"] == "NOT_AVAILABLE" and s["public"]["distance"]["v"] is None
         assert s["public"]["state_on_senator_scale"]["v"] is None
