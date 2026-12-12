@@ -41,6 +41,14 @@ class AIStage(unittest.TestCase):
         self.assertIn("NOT found word for word", self.prompts[0], "the AI is told when a quote didn't match")
         self.assertTrue(all(r["source_url"].startswith("https://www.govinfo.gov/") and r["key"] for r in by.values()))
 
+    def test_evidence_in_pieces_must_all_come_from_the_text_given(self):
+        ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
+            {"id": 1, "status": VERIFIED, "reason": "ok", "evidence": "The Secretary shall provide ... for fiscal year 2026"},
+            {"id": 2, "status": VERIFIED, "reason": "ok", "evidence": "may be cited as the ... a sentence from some other law"},
+            {"id": 3, "status": INCORRECT, "reason": "x", "evidence": "provide $5,000,000"}]))
+        by = {r["fact"]: r["status"] for r in self.rows()}
+        self.assertEqual((by[1], by[2]), (VERIFIED, UNVERIFIABLE))
+
     def test_a_verdict_without_evidence_cant_verify(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, only={"s5"}, limit=1,
                  ask=self.ask([{"id": 1, "status": VERIFIED, "reason": "Fine.", "evidence": ""}]))
@@ -76,16 +84,23 @@ class AIStage(unittest.TestCase):
         self.assertEqual([r["fact"] for r in self.rows()], [9])
 
     def test_claude_runs_with_no_tools_and_no_api_key(self):
-        reply = json.dumps({"is_error": False, "structured_output": {"verdicts": []}})
-        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test", "ANTHROPIC_AUTH_TOKEN": "t", "HOME": "/h"}), \
+        reply = json.dumps({"is_error": False, "structured_output": {"verdicts": [{"id": 1}]}, "modelUsage": {"claude-x": {}}})
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test", "ANTHROPIC_AUTH_TOKEN": "t", "HOME": "/h",
+                                          "ANTHROPIC_BASE_URL": "http://elsewhere", "CLAUDE_CODE_OAUTH_TOKEN": "t", "CLAUDECODE": "1",
+                                          "AWS_ACCESS_KEY_ID": "k", "CLAUDE_CODE_USE_BEDROCK": "1"}), \
                 mock.patch("factcheck.ai.shutil.which", return_value="/bin/claude"), \
                 mock.patch("factcheck.ai.subprocess.run", return_value=mock.Mock(stdout=reply, stderr="")) as run:
-            self.assertEqual(ai.ask_claude("prompt"), [])
+            self.assertEqual(ai.ask_claude("prompt"), [{"id": 1, "_model": "claude-x"}])
         cmd, env = run.call_args.args[0], run.call_args.kwargs["env"]
         self.assertEqual(cmd[cmd.index("--tools") + 1], "")
         self.assertNotIn("ANTHROPIC_API_KEY", env)
         self.assertNotIn("ANTHROPIC_AUTH_TOKEN", env)
+        self.assertFalse([k for k in env if k.startswith(("ANTHROPIC", "CLAUDE", "AWS_"))], "only the CLI's own sign-in may be used")
         self.assertEqual(env["HOME"], "/h")
+        kw = run.call_args.kwargs
+        self.assertIs(kw["stdin"], ai.subprocess.DEVNULL, "nothing may be piped into the prompt")
+        self.assertNotEqual(kw["cwd"], os.getcwd(), "runs from an empty folder, away from project files")
+        self.assertEqual(cmd[cmd.index("--setting-sources") + 1], "")
 
     def test_a_signed_out_claude_is_a_clear_error(self):
         reply = json.dumps({"is_error": True, "result": "Failed to authenticate: OAuth session expired"})
