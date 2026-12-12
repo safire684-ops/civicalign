@@ -1,10 +1,16 @@
-"""The AI stage: Claude reads each AI-written claim next to the official text it cites and says whether the text
-backs it. It runs on a computer signed in to Claude Code (the owner's subscription), never on GitHub, and never
-with an API key: any key in the environment is removed before Claude is started, so no paid API can be billed.
+"""The AI stage: Claude reviews each AI-written claim against official sources, statement by statement.
 
-Claude has no tools in this stage: it can't browse, read files or run anything. It only sees the claim, the words
-the claim cites and an excerpt of the official text around them, all fetched by this program. Its answer must quote
-the official text; a quote that isn't really there turns the verdict into "Unable to Verify".
+It runs on a computer signed in to Claude Code (the owner's subscription), never on GitHub, and never with an API
+key: every API key, server address and cloud-provider setting is removed before Claude is started, so it can only
+use its own sign-in. It runs with no tools, no settings and nothing piped in, from an empty folder.
+
+For each claim Claude gets numbered official sources (see evidence.py): the source the claim cites in the right
+version, the bill's own section with its amendment text, and each law that section changes as it stood before this
+Congress. Claude splits the claim into its material statements and marks each one supported, contradicted or not
+in the sources, quoting the source word for word. This program, not Claude, then decides the verdict:
+  Verified              every material statement is supported by words really in the sources;
+  Potentially Incorrect at least one statement is contradicted by words really in the sources (false or misleading);
+  Unable to Verify      anything else: some statement isn't settled by the sources (unsupported, not shown false).
 
 Verdicts are appended to results/ai_verdicts.jsonl. Nothing here edits the website: a person reviews the verdicts
 and commits them, and the website only ever reads that file.
@@ -20,16 +26,19 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import evidence as E
 from . import official as O
 from .fetch import Fetcher, SourceError
 from .model import CheckResult, INCORRECT, MODERATE, SERIOUS, UNVERIFIABLE, VERIFIED, not_run
 from .site import Site
-from .text import claim_key, excerpt, normal
+from .text import Text, claim_key, excerpt, normal
 
 RESULTS = Path(__file__).resolve().parent / "results"
 LEDGER = RESULTS / "ai_verdicts.jsonl"
-PROMPT_VERSION = "fc-facts-1"
+PROMPT_VERSION = "fc-facts-3"
 AI_STATUSES = (VERIFIED, INCORRECT, UNVERIFIABLE)
+WHOLE_UP_TO = 20000      # a cited document this short is shown whole
+AROUND = 3000            # otherwise, this many characters either side of the quoted words
 # Keys that would make the Claude command line bill an API account instead of the signed-in subscription.
 PAID_KEYS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 # Anything that could send the request elsewhere or bill another account is removed, so Claude Code can only use
@@ -43,26 +52,40 @@ def clean_env(environ=None) -> dict:
     return {k: v for k, v in environ.items() if k not in PAID_KEYS and not k.upper().startswith(DROPPED_PREFIXES) and k != "AI_AGENT"}
 
 SYSTEM = """You are an independent fact checker for CivicAlign, a nonpartisan website about the U.S. Senate.
-You check claims that another AI wrote about a bill or resolution. For each claim you get the exact words it cites
-and an excerpt of the official text around them. Judge each claim ONLY against the official text you are given:
-do not use outside knowledge, and do not assume anything the text doesn't say.
+You check claims that another AI wrote about a bill or resolution. For each claim you get numbered official sources
+[S1], [S2], ...: the source the claim cites, and where relevant the bill's own section and the law it changes as it
+stood before the bill. Use ONLY these sources: no outside knowledge, and assume nothing they don't say.
 
-- "Verified": every part of the claim (who, what, amounts, dates, conditions, limits) is stated in the text or
-  follows directly from it, and the claim doesn't leave out a condition that changes its meaning.
-- "Potentially Incorrect": any part conflicts with the text, overstates or understates it, attributes it to the
-  wrong section, body or person, drops a condition that changes the meaning, or uses one-sided wording the text
-  doesn't support.
-- "Unable to Verify": the excerpt doesn't settle it either way.
+Split each claim into every material statement it makes: each number, amount, date, person, body, program, section,
+condition, limit, effect, comparison, attribution ("X estimated..."), and each statement about what happens with or
+without the bill. Background explanations and plain-language glosses are statements too. For each statement give:
+- "supported": a source states it, or it follows directly from a source's words. A gloss is supported if it is a
+  fair plain-language version of the source's words.
+- "contradicted": a source shows it is wrong, overstated, understated, attributed to the wrong body or person, or
+  missing a condition or exception that changes its meaning. Quote the words that show this, and set "problem":
+  "wrong" (the source says otherwise), "overstated" (or understated), "missing_condition" (true as far as it
+  goes, but leaves out a condition, limit or exception that changes its meaning), or "wrong_attribution".
+  For supported and not_in_sources statements, "problem" is "".
+- "not_in_sources": the sources don't settle it either way. Never call a statement contradicted just because the
+  sources don't mention it.
+For "evidence", copy the exact words from the named source, word for word (at most 80 words; join separate pieces
+with " ... "). For not_in_sources, evidence may be empty. Answer for every claim id you were given."""
 
-Plain-language glosses (for example explaining what "report" means) are fine when accurate. For "evidence", copy
-the exact words from the official text that support or contradict the claim, word for word, at most 60 words.
-Answer for every claim id you were given."""
-
+STATEMENT_FINDINGS = ("supported", "contradicted", "not_in_sources")
+PROBLEMS = ("", "wrong", "overstated", "missing_condition", "wrong_attribution")
+PROBLEM_WORDS = {"wrong": "the source says otherwise", "overstated": "overstated or understated",
+                 "missing_condition": "leaves out a condition that changes its meaning", "wrong_attribution": "wrong attribution"}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdicts"],
           "properties": {"verdicts": {"type": "array", "items": {
-              "type": "object", "additionalProperties": False, "required": ["id", "status", "reason", "evidence"],
-              "properties": {"id": {"type": "integer"}, "status": {"type": "string", "enum": list(AI_STATUSES)},
-                             "reason": {"type": "string"}, "evidence": {"type": "string"}}}}}}
+              "type": "object", "additionalProperties": False, "required": ["id", "statements", "summary"],
+              "properties": {"id": {"type": "integer"}, "summary": {"type": "string"},
+                             "statements": {"type": "array", "items": {
+                                 "type": "object", "additionalProperties": False,
+                                 "required": ["statement", "finding", "source", "evidence", "problem"],
+                                 "properties": {"statement": {"type": "string"},
+                                                "finding": {"type": "string", "enum": list(STATEMENT_FINDINGS)},
+                                                "source": {"type": "string"}, "evidence": {"type": "string"},
+                                                "problem": {"type": "string", "enum": list(PROBLEMS)}}}}}}}}}
 
 
 def claims(site: Site, bills: list[dict] | None = None) -> list[dict]:
@@ -75,12 +98,12 @@ def claims(site: Site, bills: list[dict] | None = None) -> list[dict]:
             out.append({"key": claim_key(b["id"], f.get("claim"), f.get("quote"), f.get("source")), "bill": b["id"], "label": b["label"],
                         "type": b["type"], "number": b["number"], "version": k.get("text_version") or b.get("text_version"),
                         "id": f.get("id"), "claim": f.get("claim"), "quote": f.get("quote"), "source": f.get("source"),
-                        "must_say": bool(f.get("must_say")), "side": f.get("side"), "where": site.link(f"bills/{b['id']}")})
+                        "must_say": bool(f.get("must_say")), "side": f.get("side"), "part": f.get("part"), "where": site.link(f"bills/{b['id']}")})
         for n, e in enumerate(b.get("explanations") or []):
             if e.get("text"):
                 out.append({"key": claim_key(b["id"], e.get("text"), None, "explanation"), "bill": b["id"], "label": b["label"],
                             "type": b["type"], "number": b["number"], "version": b.get("text_version"), "id": f"explanation-{n}",
-                            "claim": e.get("text"), "quote": None, "source": "bill", "must_say": True, "where": site.link(f"bills/{b['id']}")})
+                            "claim": e.get("text"), "quote": None, "source": "bill", "must_say": True, "part": None, "where": site.link(f"bills/{b['id']}")})
     return out
 
 
@@ -134,11 +157,45 @@ def summary(site: Site, path: Path = LEDGER) -> dict:
 
 
 def _prompt(label: str, items: list[dict]) -> str:
-    parts = [f"Bill: {label}. Check each claim against its official text.\n"]
+    parts = [f"Bill: {label}. Check every material statement in each claim against that claim's sources.\n"]
     for c in items:
-        parts.append(f"--- Claim id {c['n']} ---\nClaim: {c['claim']}\nWords it cites: {c['quote'] or '(none)'}\n"
-                     f"{c.get('note', '')}Official text ({c['source']}, excerpt):\n{c['excerpt']}\n")
+        parts.append(f"=== Claim id {c['n']} ===\nClaim: {c['claim']}\nWords it cites: {c['quote'] or '(none)'}\n{c.get('note', '')}")
+        for src in c["sources"]:
+            parts.append(f"[{src['label']}] {src['title']}\n{src['text']}\n")
     return "\n".join(parts)
+
+
+def combine(statements: list[dict], sources: list[dict]) -> tuple[str, list[dict]]:
+    """The claim's verdict, decided here from the statement findings, not by the AI:
+    Verified only if every material statement is supported by words really in the sources; Potentially Incorrect if
+    any statement is contradicted by words really in the sources; otherwise Unable to Verify. A finding whose
+    evidence isn't in the sources it was given counts as not_in_sources."""
+    texts = {s["label"]: Text(s["text"]) for s in sources}
+    checked = []
+    for st in statements:
+        st = dict(st)
+        if st.get("finding") in ("supported", "contradicted"):
+            pool = [texts[st["source"]]] if st.get("source") in texts else list(texts.values())
+            if not any(_evidence_in(st.get("evidence"), t) for t in pool):
+                st["note"] = f"its evidence isn't in {st.get('source') or 'the sources'}, so the AI's \"{st['finding']}\" isn't used"
+                st["finding"] = "not_in_sources"
+        checked.append(st)
+    if not checked:
+        return UNVERIFIABLE, checked
+    if any(st["finding"] == "contradicted" for st in checked):
+        return INCORRECT, checked
+    if all(st["finding"] == "supported" for st in checked):
+        return VERIFIED, checked
+    return UNVERIFIABLE, checked
+
+
+def _explain(summary: str, statements: list[dict]) -> tuple[str, str]:
+    marks = {"supported": "supported", "contradicted": "CONTRADICTED", "not_in_sources": "not in the sources"}
+    lines = [f"[{marks[st['finding']]}" + (f": {PROBLEM_WORDS[st['problem']]}" if st["finding"] == "contradicted" and st.get("problem") in PROBLEM_WORDS else "")
+             + f"] {st['statement']}" + (f" ({st['note']})" if st.get("note") else "") for st in statements]
+    shown = [st for st in statements if st["finding"] == "contradicted"] or [st for st in statements if st["finding"] == "supported"]
+    evidence = " ... ".join(f"[{st['source']}] {st['evidence']}" for st in shown if st.get("evidence"))
+    return f"{summary} Statements: " + "; ".join(lines), evidence
 
 
 def ask_claude(prompt: str, model: str | None = None, timeout: int = 600) -> list[dict]:
@@ -185,19 +242,21 @@ def _open(fetch: Fetcher, texts: dict, url: str | None):
 
 
 def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int | None = None, model: str | None = None,
-          ask=ask_claude, path: Path = LEDGER, redo: bool = False, log=print, bills: list[dict] | None = None) -> dict:
+          ask=ask_claude, path: Path = LEDGER, redo: bool = False, log=print, bills: list[dict] | None = None,
+          per_call: int = 4) -> dict:
     """Check claims one bill at a time and append the verdicts. Claims with a verdict are skipped unless `redo`."""
     done = read_ledger(path)
     todo = [c for c in claims(site, bills) if (redo or c["key"] not in done) and (not only or c["bill"] in only)]
     todo = todo[:limit] if limit else todo
     by_bill, texts, tally = defaultdict(list), {}, defaultdict(int)
+    congress = int(site.core["meta"]["congress"])
+    open_text = lambda u: _open(fetch, texts, u)
     for c in todo:
-        congress = int(site.core["meta"]["congress"])
         url = O.text_url(c["source"] or "", congress, c["type"], c["number"], c["version"])
-        text = _open(fetch, texts, url)
+        text = open_text(url)
         older = O.edition_before(url, congress) if c.get("side") == "fails" and c["quote"] else None
         if older and hasattr(text, "find") and text.find(c["quote"])[0] is None:
-            old = _open(fetch, texts, older[0])      # the law without the bill: the Code before this Congress changed it
+            old = open_text(older[0])      # the law without the bill: the Code before this Congress changed it
             if hasattr(old, "find") and old.find(c["quote"])[0] is not None:
                 url, text = older[0], old
         if not hasattr(text, "find"):
@@ -205,24 +264,25 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
             tally[UNVERIFIABLE] += 1
             continue
         if c["quote"] is None:
-            c["excerpt"], c["note"] = text.plain[:12000], ""
+            at, cited_excerpt, c["note"] = 0, text.plain[:12000], ""
         else:
             at, how = text.find(c["quote"])
+            c["note"] = ""
             if at is None:
                 at = text.anchor(c["quote"])
-                c["note"] = "The words it cites were NOT found word for word in the official text; this is the closest passage. "
-            else:
-                c["note"] = ""
+                c["note"] = "The words it cites were NOT found word for word in S1; S1 shows the closest passage.\n"
             if at is None:
                 _append(path, c, url, UNVERIFIABLE, "Not sent to the AI: none of the words it cites are in the official text.", "", "deterministic")
                 tally[UNVERIFIABLE] += 1
                 continue
-            c["excerpt"] = excerpt(text.plain, at, len(normal(c["quote"])))
-        c["url"], c["text"] = url, text
+            # the whole cited document when it's short enough, so definitions and context elsewhere in it count
+            cited_excerpt = text.plain if len(text.plain) <= WHOLE_UP_TO else excerpt(text.plain, at, len(normal(c["quote"])), around=AROUND)
+        c["url"] = url
+        c["sources"] = E.gather(fetch, open_text, c, congress, url, text, cited_excerpt, at)
         by_bill[c["bill"]].append(c)
     for bill, items in by_bill.items():
-        for start in range(0, len(items), 12):
-            chunk = items[start:start + 12]
+        for start in range(0, len(items), per_call):
+            chunk = items[start:start + per_call]
             for n, c in enumerate(chunk, 1):
                 c["n"] = n
             try:
@@ -233,21 +293,23 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
             for c in chunk:
                 v = verdicts.get(c["n"])
                 if not v:
-                    status, reason, ev = UNVERIFIABLE, "The AI gave no verdict for this claim.", ""
+                    status, reason, ev, statements = UNVERIFIABLE, "The AI gave no verdict for this claim.", "", []
                 else:
-                    status, reason, ev = v["status"], v["reason"], v["evidence"]
-                    if status != UNVERIFIABLE and not _evidence_in(ev, c["text"]):
-                        status, reason = UNVERIFIABLE, f"The AI's quoted evidence isn't in the official text, so its verdict ({v['status']}) isn't used. {reason}"
-                _append(path, c, c["url"], status, reason, ev, (v or {}).get("_model") or model or "claude-code-default")
+                    status, statements = combine(v.get("statements") or [], c["sources"])
+                    reason, ev = _explain(v.get("summary", ""), statements)
+                _append(path, c, c["url"], status, reason, ev, (v or {}).get("_model") or model or "claude-code-default",
+                        statements=statements, sources=[{k: s[k] for k in ("label", "title", "url")} for s in c["sources"]])
                 tally[status] += 1
             log(f"{bill}: {len(chunk)} claims checked")
     return dict(tally)
 
 
-def _append(path: Path, c: dict, url: str, status: str, reason: str, evidence: str, model: str) -> None:
+def _append(path: Path, c: dict, url: str, status: str, reason: str, evidence: str, model: str,
+            statements: list | None = None, sources: list | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     row = {"key": c["key"], "bill": c["bill"], "fact": c["id"], "claim": c["claim"], "status": status, "reason": reason,
            "evidence": evidence, "source": c["source"], "source_url": url, "model": model, "prompt": PROMPT_VERSION,
-           "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+           "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "statements": statements or [], "sources": sources or []}
     with path.open("a") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")

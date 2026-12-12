@@ -85,14 +85,28 @@ On a computer signed in to Claude Code (run `claude` once and sign in if it asks
     python -m factcheck ai --bills data/legislative/119/<date>/bills.json   # new claims the site is holding back
 
 How it runs:
-- Claude runs with **no tools**: it can't browse, read files or run anything. It only sees the claim, the words it
-  cites and an excerpt of the official text, all fetched by this program.
-- Any API key in the environment is removed first, so it can only use the Claude Code sign-in, never a paid API.
+- Claude runs with **no tools**: it can't browse, read files or run anything. It also gets no settings, nothing piped in,
+  and runs from an empty folder.
+- Every API key, server address and cloud-provider setting is removed first, so it can only use the Claude Code
+  sign-in, never a paid API. `claude auth status` should say `"authMethod": "claude.ai"`.
 
-How its verdicts are checked:
-- Claude must quote the official text as evidence. If the quote isn't really there, the verdict becomes
-  "Unable to Verify".
-- A "Verified" verdict with no evidence also becomes "Unable to Verify".
+What Claude is shown for each claim (numbered sources S1, S2, ...):
+- the source the claim cites, in the right version. A fact about the law *without* the bill gets the U.S. Code as
+  it stood before this Congress;
+- the bill's own section that the fact names, with its amendment text;
+- each law that section changes, as it stood before this Congress, around the words the bill strikes;
+- for Federal Register documents and public laws, the document's opening (title, agency, dates).
+
+How a verdict is decided:
+- Claude splits the claim into every material statement, such as each number, date, body, condition, effect and
+  attribution.
+- For each statement, Claude says whether it is supported, contradicted or not in the sources, quoting the source
+  word for word.
+- This program checks each quote really is in that source. If it isn't, the statement counts as "not in the sources".
+- The program, not Claude, then sets the verdict:
+  - **Verified** only if every statement is supported;
+  - **Potentially Incorrect** if any statement is contradicted (false or misleading);
+  - otherwise **Unable to Verify** (unsupported, not shown false).
 
 Verdicts are appended to `results/ai_verdicts.jsonl`. Review them, then commit them through a pull request. The
 next daily report shows them, and the site build uses them to release held claims.

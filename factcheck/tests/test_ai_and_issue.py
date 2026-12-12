@@ -7,9 +7,20 @@ from pathlib import Path
 from unittest import mock
 
 from factcheck import ai, issue, report
+from factcheck import evidence as E
+from factcheck import official as O
+from factcheck.text import Text
 from factcheck.model import CheckResult, INCORRECT, SERIOUS, UNVERIFIABLE, VERIFIED
 from factcheck.site import LIVE, load
 from factcheck.tests import fixtures as F
+
+
+def V(n, *statements, summary=""):
+    """A stand-in AI verdict: statements are (finding, evidence[, source label])."""
+    return {"id": n, "summary": summary, "statements": [
+        {"statement": f"statement {i}", "finding": st[0], "evidence": st[1], "source": st[2] if len(st) > 2 else "S1",
+         "problem": "wrong" if st[0] == "contradicted" else ""}
+        for i, st in enumerate(statements, 1)]}
 
 
 class AIStage(unittest.TestCase):
@@ -28,35 +39,50 @@ class AIStage(unittest.TestCase):
     def rows(self):
         return [json.loads(x) for x in self.tmp.read_text().splitlines()]
 
-    def test_verdicts_are_recorded_and_checked_against_the_official_text(self):
+    def test_verdicts_are_decided_from_every_statement_and_checked_against_the_sources(self):
         tally = ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
-            {"id": 1, "status": VERIFIED, "reason": "Stated.", "evidence": "The Secretary shall provide $5,000,000 for fiscal year 2026"},
-            {"id": 2, "status": VERIFIED, "reason": "Stated.", "evidence": "words that are not in the bill"},
-            {"id": 3, "status": INCORRECT, "reason": "The text says $5,000,000.", "evidence": "provide $5,000,000"}]))
+            V(1, ("supported", "The Secretary shall provide $5,000,000 for fiscal year 2026")),
+            V(2, ("supported", "words that are not in the bill")),
+            V(3, ("contradicted", "provide $5,000,000"))]))
         by = {r["fact"]: r for r in self.rows()}
         self.assertEqual(by[1]["status"], VERIFIED)
-        self.assertEqual(by[2]["status"], UNVERIFIABLE, "evidence the AI made up can't verify anything")
+        self.assertEqual(by[2]["status"], UNVERIFIABLE, "evidence the AI made up can't support anything")
+        self.assertIn("isn't in S1", by[2]["reason"])
         self.assertEqual(by[3]["status"], INCORRECT)
         self.assertEqual(tally, {VERIFIED: 1, UNVERIFIABLE: 1, INCORRECT: 1})
         self.assertIn("NOT found word for word", self.prompts[0], "the AI is told when a quote didn't match")
-        self.assertTrue(all(r["source_url"].startswith("https://www.govinfo.gov/") and r["key"] for r in by.values()))
+        self.assertIn("[S1] The source the claim cites: bill", self.prompts[0])
+        self.assertTrue(all(r["source_url"].startswith("https://www.govinfo.gov/") and r["key"] and r["sources"] for r in by.values()))
+        self.assertEqual(by[3]["statements"][0]["finding"], "contradicted")
+        self.assertIn("[CONTRADICTED: the source says otherwise]", by[3]["reason"])
 
-    def test_evidence_in_pieces_must_all_come_from_the_text_given(self):
+    def test_a_claim_is_verified_only_if_every_material_statement_is_supported(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
-            {"id": 1, "status": VERIFIED, "reason": "ok", "evidence": "The Secretary shall provide ... for fiscal year 2026"},
-            {"id": 2, "status": VERIFIED, "reason": "ok", "evidence": "may be cited as the ... a sentence from some other law"},
-            {"id": 3, "status": INCORRECT, "reason": "x", "evidence": "provide $5,000,000"}]))
+            V(1, ("supported", "provide $5,000,000"), ("not_in_sources", "")),
+            V(2, ("supported", "may be cited as the"), ("supported", "Example Act")),
+            V(3, ("supported", "provide $5,000,000"), ("contradicted", "for fiscal year 2026"))]))
         by = {r["fact"]: r["status"] for r in self.rows()}
-        self.assertEqual((by[1], by[2]), (VERIFIED, UNVERIFIABLE))
+        self.assertEqual(by, {1: UNVERIFIABLE, 2: VERIFIED, 3: INCORRECT})
+        self.assertEqual(ai.combine([], [{"label": "S1", "title": "", "url": "", "text": "x"}])[0], UNVERIFIABLE)
+
+    def test_evidence_must_be_in_the_source_it_names_and_pieces_are_checked_one_by_one(self):
+        ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
+            V(1, ("supported", "The Secretary shall provide ... for fiscal year 2026")),
+            V(2, ("supported", "may be cited as the ... a sentence from some other law")),
+            V(3, ("supported", "provide $5,000,000", "S7"))]))
+        by = {r["fact"]: r["status"] for r in self.rows()}
+        self.assertEqual(by[1], VERIFIED)
+        self.assertEqual(by[2], UNVERIFIABLE)
+        self.assertEqual(by[3], VERIFIED, "a label that doesn't exist falls back to all the sources given")
 
     def test_a_verdict_without_evidence_cant_verify(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, only={"s5"}, limit=1,
-                 ask=self.ask([{"id": 1, "status": VERIFIED, "reason": "Fine.", "evidence": ""}]))
+                 ask=self.ask([V(1, ("supported", ""))]))
         self.assertEqual(self.rows()[0]["status"], UNVERIFIABLE)
 
     def test_checked_claims_are_skipped_and_a_failure_stops_the_run_keeping_results(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, limit=1,
-                 ask=self.ask([{"id": 1, "status": VERIFIED, "reason": "ok", "evidence": "provide $5,000,000"}]))
+                 ask=self.ask([V(1, ("supported", "provide $5,000,000"))]))
         def broken(prompt, model=None):
             raise RuntimeError("Failed to authenticate")
         tally = ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=broken)
@@ -68,9 +94,8 @@ class AIStage(unittest.TestCase):
         self.assertFalse(r.ran)
         self.assertIn("3 AI-written claims", r.not_run_reason)
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
-            {"id": 1, "status": VERIFIED, "reason": "ok", "evidence": "provide $5,000,000"},
-            {"id": 2, "status": VERIFIED, "reason": "ok", "evidence": "may be cited as the"},
-            {"id": 3, "status": INCORRECT, "reason": "Wrong amount.", "evidence": "provide $5,000,000"}]))
+            V(1, ("supported", "provide $5,000,000")), V(2, ("supported", "may be cited as the")),
+            V(3, ("contradicted", "provide $5,000,000"), summary="Wrong amount.")]))
         [r] = ai.recorded(self.site, self.tmp)
         self.assertEqual((r.ran, r.verified, len(r.findings)), (True, 2, 1))
         self.assertEqual((r.findings[0].status, r.findings[0].severity), (INCORRECT, SERIOUS))
@@ -80,8 +105,45 @@ class AIStage(unittest.TestCase):
         bills = json.loads(json.dumps(F.site_files()["bills"]))
         bills[0]["key_facts"]["facts"] = [{"id": 9, "claim": "New.", "quote": "Example Act", "source": "bill", "must_say": False}]
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, bills=bills,
-                 ask=self.ask([{"id": 1, "status": VERIFIED, "reason": "ok", "evidence": "Example Act"}]))
+                 ask=self.ask([V(1, ("supported", "Example Act"))]))
         self.assertEqual([r["fact"] for r in self.rows()], [9])
+
+    def test_a_claim_about_changing_a_law_gets_the_amendment_and_the_old_law(self):
+        amend = ('<pre>SEC. 3. STATE ENFORCEMENT. (b) Detention.--Section 236 of the Immigration and Nationality Act '
+                 '(8 U.S.C. 1226), as amended by this Act, is amended-- (1) in subsection (e)-- (A) by striking "or release"; '
+                 'and (B) by striking "grant, revocation, or denial" and inserting "revocation or denial".</pre>')
+        old = ("<p>(e) Judicial review. The Attorney General's discretionary judgment regarding the application of this section "
+               "shall not be subject to review. No court may set aside any action or decision by the Attorney General under this "
+               "section regarding the detention or release of any alien or the grant, revocation, or denial of bond or parole.</p>")
+        bills = json.loads(json.dumps(F.site_files()["bills"]))
+        bills[0]["key_facts"]["facts"] = [{"id": 6, "part": "Sec. 3", "claim": "S. 5 strikes \"or release\".", "side": "change",
+                                           "quote": 'in subsection (e)-- (A) by striking "or release"', "source": "bill"}]
+        fetch = F.fetcher(**{O.text_url("bill", F.C, "s", "5", "es"): amend,
+                             "https://www.govinfo.gov/link/uscode/8/1226?year=2024&link-type=html": old})
+        site = load(LIVE, fetch)
+        ai.check(site, fetch, path=self.tmp, log=lambda *_: None, bills=bills, ask=self.ask([V(1,
+            ("supported", 'by striking "or release"', "S1"),
+            ("contradicted", "discretionary judgment regarding the application of this section shall not be subject to review", "S2"))]))
+        prompt = self.prompts[0]
+        self.assertIn("[S1] The source the claim cites: bill\nSEC. 3.", prompt, "the whole bill section, with its amendment")
+        self.assertIn("[S2] 8 U.S.C. 1226 as it stood before this Congress (2024 edition)", prompt)
+        self.assertIn("shall not be subject to review", prompt)
+        row = self.rows()[0]
+        self.assertEqual(row["status"], INCORRECT)
+        self.assertEqual([s["label"] for s in row["sources"]], ["S1", "S2"])
+
+    def test_amended_laws_are_the_ones_a_section_amends(self):
+        sec = ("(a) Section 36B(b)(3)(A) of the Internal Revenue Code of 1986 is amended by striking \"2025\". "
+               "(b) Section 24(h) is amended by striking \"$2,000\". (c) Nothing in this Act affects 42 U.S.C. 1396 or "
+               "the Act (12 U.S.C. 5371). (d) Section 243 of the Act (8 U.S.C. 1253) is amended by adding at the end.")
+        self.assertEqual([law[:2] for law in E.amended_laws(sec)], [("26", "36B"), ("8", "1253")])
+        self.assertEqual([law[:2] for law in E.amended_laws(sec, irc_default=True)], [("26", "36B"), ("26", "24"), ("8", "1253")])
+        self.assertEqual(E.amended_laws(sec, near=sec.index("adding at the end"))[0][:2], ("8", "1253"))
+        self.assertEqual(E.struck_words('by striking "or release" and by striking "grant, revocation, or denial"'),
+                         ["grant, revocation, or denial", "or release"])
+        self.assertEqual(E.clean("a\x00b\nc"), "a b\nc")
+        toc_and_body = Text("Sec. 3. State enforcement. Sec. 4. Other. SEC. 3. STATE ENFORCEMENT. Long body text here. SEC. 4. OTHER.")
+        self.assertTrue(E.bill_section(toc_and_body, "Sec. 3").startswith("SEC. 3. STATE ENFORCEMENT. Long body"))
 
     def test_claude_runs_with_no_tools_and_no_api_key(self):
         reply = json.dumps({"is_error": False, "structured_output": {"verdicts": [{"id": 1}]}, "modelUsage": {"claude-x": {}}})
