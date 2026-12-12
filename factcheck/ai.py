@@ -38,7 +38,7 @@ from pathlib import Path
 from . import evidence as E
 from . import official as O
 from .fetch import Fetcher, SourceError
-from .model import (BACKGROUND_PENDING, CheckResult, INCORRECT, LEGISLATIVE_ONLY, MATERIAL_OMISSION, MINOR, MINOR_OMISSION,
+from .model import (BACKGROUND_PENDING, CheckResult, DISAGREEMENT, INCORRECT, LEGISLATIVE_ONLY, MATERIAL_OMISSION, MINOR, MINOR_OMISSION,
                     MODERATE, OUTDATED, SERIOUS, UNVERIFIABLE, VERIFIED, not_run)
 from .site import Site
 from .text import Text, claim_key, excerpt, normal
@@ -48,6 +48,8 @@ LEDGER = RESULTS / "ai_verdicts.jsonl"
 PROMPT_VERSION = "fc-facts-8"
 AI_STATUSES = (VERIFIED, INCORRECT, MATERIAL_OMISSION, OUTDATED, MINOR_OMISSION, UNVERIFIABLE, BACKGROUND_PENDING, LEGISLATIVE_ONLY)
 COURTS_NOT_CHECKED = "Court decisions not checked"
+# Most to least serious, for putting disagreements in review order. Only for priority: never taken as the result.
+STRICTNESS = (INCORRECT, MATERIAL_OMISSION, OUTDATED, UNVERIFIABLE, MINOR_OMISSION, BACKGROUND_PENDING, LEGISLATIVE_ONLY, VERIFIED)
 NEEDS_JUDICIAL = "concerns judicial review, constitutionality or a court ruling, so it needs judicial evidence, which this checker can't search yet"
 WHOLE_UP_TO = 20000      # a cited document this short is shown whole
 AROUND = 3000            # otherwise, this many characters either side of the quoted words
@@ -218,8 +220,9 @@ def recorded(site: Site, path: Path = LEDGER) -> list[CheckResult]:
         if v["status"] == VERIFIED:
             r.ok()
         else:
+            basis = v.get("priority") if v["status"] == DISAGREEMENT else v["status"]
             severity = {INCORRECT: SERIOUS if c["must_say"] else MODERATE, MATERIAL_OMISSION: MODERATE,
-                        MINOR_OMISSION: MINOR, OUTDATED: MODERATE, BACKGROUND_PENDING: MINOR, LEGISLATIVE_ONLY: MINOR}.get(v["status"], MODERATE)
+                        MINOR_OMISSION: MINOR, OUTDATED: MODERATE, BACKGROUND_PENDING: MINOR, LEGISLATIVE_ONLY: MINOR}.get(basis, MODERATE)
             r.flag(status=v["status"], severity=severity,
                    claim=c["claim"], where=c["where"], sources=[v.get("source_url") or c["where"]], evidence=v.get("evidence") or "(none quoted)",
                    reason=f"AI review ({v['checked_at'][:10]}, {v.get('model') or 'Claude'}): {v['reason']}")
@@ -238,6 +241,32 @@ def summary(site: Site, path: Path = LEDGER) -> dict:
             "flagged": sum(1 for v in have if v["status"] != VERIFIED),
             "last_run": max((v["checked_at"] for v in have), default="")[:10] or None,
             "held_on_site": ((site.core.get("meta") or {}).get("factcheck") or {}).get("held", 0)}
+
+
+def merge_reviews(first: Path, second: Path, out: Path) -> dict:
+    """Combine two independent AI reviews of the same claims (owner's decision, 2026-12-12). Where both reached the
+    same result, that is the result. Where they differ, the result is "AI Review Disagreement - Human Review
+    Required": the stricter of the two is recorded only as `priority`, to order the human review, and both reviews
+    (statements, evidence, sources, explanations) are kept in `reviews`. Claims reviewed only once are left out.
+    Writes `out` (replacing it) and returns the counts."""
+    a, b = read_ledger(first), read_ledger(second)
+    rows, tally = [], defaultdict(int)
+    for key in [k for k in a if k in b]:
+        r1, r2 = a[key], b[key]
+        agreed = r1["status"] == r2["status"]
+        priority = min((r1["status"], r2["status"]), key=lambda s: STRICTNESS.index(s) if s in STRICTNESS else 0)
+        row = {k: r1[k] for k in ("key", "bill", "fact", "claim", "source", "source_url", "model", "prompt")}
+        row.update(status=r1["status"] if agreed else DISAGREEMENT, agreed=agreed, priority=priority,
+                   checked_at=max(r1["checked_at"], r2["checked_at"]),
+                   reason=r1["reason"] if agreed else f"Review 1: {r1['status']}. {r1['reason']} || Review 2: {r2['status']}. {r2['reason']}",
+                   evidence=r1["evidence"] if agreed else f"Review 1: {r1['evidence']} || Review 2: {r2['evidence']}",
+                   reviews=[r1, r2])
+        rows.append(row)
+        tally[row["status"]] += 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    return dict(tally, only_once=len(set(a) ^ set(b)))
 
 
 def _prompt(label: str, items: list[dict]) -> str:

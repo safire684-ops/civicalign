@@ -10,7 +10,7 @@ from factcheck import ai, issue, report
 from factcheck import evidence as E
 from factcheck import official as O
 from factcheck.text import Text
-from factcheck.model import BACKGROUND_PENDING, OUTDATED, CheckResult, LEGISLATIVE_ONLY, INCORRECT, MATERIAL_OMISSION, MINOR, MINOR_OMISSION, MODERATE, SERIOUS, UNVERIFIABLE, VERIFIED
+from factcheck.model import BACKGROUND_PENDING, DISAGREEMENT, OUTDATED, CheckResult, LEGISLATIVE_ONLY, INCORRECT, MATERIAL_OMISSION, MINOR, MINOR_OMISSION, MODERATE, SERIOUS, UNVERIFIABLE, VERIFIED
 from factcheck.site import LIVE, load
 from factcheck.tests import fixtures as F
 
@@ -156,6 +156,22 @@ class AIStage(unittest.TestCase):
         old = Text("(a) General. " + "x " * 4000 + "(o)(3) Paragraph (2) shall not apply to an individual if the individual is under 18 or over 50 years of age. " + "y " * 4000)
         ex = E.history_excerpt(old, [], "Paragraph (2) shall not apply to an individual if the individual is under 18, or over 65, years of age")
         self.assertIn("over 50 years of age", ex)
+
+    def test_two_reviews_agree_or_the_disagreement_stays_visible(self):
+        first, second, out = (self.tmp.with_name(n) for n in ("r1.jsonl", "r2.jsonl", "merged.jsonl"))
+        ai.check(self.site, self.fetch, path=first, log=lambda *_: None, ask=self.ask([
+            V(1, ("supported", "provide $5,000,000")), V(2, ("supported", "may be cited as the")), V(3, ("supported", "provide $5,000,000"))]))
+        ai.check(self.site, self.fetch, path=second, log=lambda *_: None, ask=self.ask([
+            V(1, ("supported", "provide $5,000,000")), V(2, ("contradicted", "may be cited as the")), V(3, ("supported", "provide $5,000,000"))]))
+        tally = ai.merge_reviews(first, second, out)
+        self.assertEqual(tally, {VERIFIED: 2, DISAGREEMENT: 1, "only_once": 0})
+        by = {r["fact"]: r for r in map(json.loads, out.read_text().splitlines())}
+        self.assertEqual((by[1]["status"], by[1]["agreed"]), (VERIFIED, True))
+        self.assertEqual((by[2]["status"], by[2]["priority"]), (DISAGREEMENT, INCORRECT), "the stricter one only orders the review")
+        self.assertEqual([r["status"] for r in by[2]["reviews"]], [VERIFIED, INCORRECT], "both reviews are kept")
+        self.assertIn("Review 1: Verified", by[2]["reason"])
+        [r] = ai.recorded(self.site, out)
+        self.assertEqual([(f.status, f.severity) for f in r.findings], [(DISAGREEMENT, MODERATE)])
 
     def test_evidence_in_another_source_is_relabelled(self):
         status, [st] = ai.combine([{"statement": "x", "kind": "legislative", "finding": "supported", "source": "S3",

@@ -136,7 +136,10 @@ The owner's rules (2026-12-12):
 | **Supported by Legislative and Regulatory Sources** | Every statement is supported; a "without this bill" conclusion didn't include court decisions. |
 | **Verified** | Every material statement is supported by official evidence. A materially incomplete claim is never Verified. |
 
-If a claim has several problems, the verdict is the first in this table. Every statement's finding, evidence,
+| **AI Review Disagreement — Human Review Required** | Two independent reviews reached different results. Both are kept and shown; the stricter is used only to order the human review. |
+
+Every claim is reviewed twice, independently (`ai.merge_reviews`). If a claim has several problems, the verdict is
+the first in this table. Every statement's finding, evidence,
 source, significance and reasoning is kept in the verdict file. Only "Verified" releases a held new claim; every
 other result keeps a new claim held until a person approves it.
 
