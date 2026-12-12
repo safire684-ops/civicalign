@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-11T16:26:13Z",
+ "run_utc": "2026-12-12T01:09:23Z",
  "accepted": true,
  "sources": [
   {
@@ -9,12 +9,12 @@
    "critical": true,
    "vintage": "current Congress; Voteview revises scores as new votes are cast",
    "bytes": 6201751,
-   "previous_bytes": 6201653,
+   "previous_bytes": 6201751,
    "sha256": "d5fae9375b0173e7eb9b54ccb7fe379339978795d952c2d093c957ae33466dc8",
    "content_key": "d5fae9375b0173e7eb9b54ccb7fe379339978795d952c2d093c957ae33466dc8",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "seated senators",
@@ -23,12 +23,12 @@
    "critical": true,
    "vintage": "current roster",
    "bytes": 1470654,
-   "previous_bytes": 1469059,
+   "previous_bytes": 1470654,
    "sha256": "5e9fce0acb6c1a7cccd3ef23e739940d7bed149cde25c5dad149ae18fb017029",
    "content_key": "5e9fce0acb6c1a7cccd3ef23e739940d7bed149cde25c5dad149ae18fb017029",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "committee rosters",
@@ -37,12 +37,12 @@
    "critical": true,
    "vintage": "current committee membership",
    "bytes": 482605,
-   "previous_bytes": 480243,
+   "previous_bytes": 482605,
    "sha256": "edfbe31115e92625a079fb35eeb9c65248bc604be82b804f9888eb267a1d69ba",
    "content_key": "edfbe31115e92625a079fb35eeb9c65248bc604be82b804f9888eb267a1d69ba",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "committee names",
@@ -56,7 +56,7 @@
    "content_key": "640ab5c262dd47b462f3a781d07dc417db8606a324f3b0a5422e7629c38e34ec",
    "changed": false,
    "content_changed_utc": "2026-09-26T00:30:06Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "bill flow",
@@ -64,13 +64,13 @@
    "file": "BILLSTATUS-119-s.zip",
    "critical": true,
    "vintage": "current Congress; GovInfo republishes daily",
-   "bytes": 14140278,
-   "previous_bytes": 13845249,
-   "sha256": "d0d7e2773ada60b4f5848eb02ef9a0db08ef28efa2382d7f1723957625ff91e3",
-   "content_key": "c6ba55b9c5d6dc8b461e30b95c6e4f05dff64e53f7819d02713c4b8de8fa5b12",
+   "bytes": 14145000,
+   "previous_bytes": 14140278,
+   "sha256": "f4a61ba59f29f4516e4d4d786000acee56198971811824b3c3e5317af14687d8",
+   "content_key": "d55783cdfca3c0037260875af4dee56c051232b2b80218ab04abf2dc3de36a51",
    "changed": true,
-   "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "content_changed_utc": "2026-12-12T01:09:23Z",
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "bill flow (House bills)",
@@ -78,13 +78,13 @@
    "file": "BILLSTATUS-119-hr.zip",
    "critical": true,
    "vintage": "current Congress; GovInfo republishes daily",
-   "bytes": 34421804,
-   "previous_bytes": 33844941,
-   "sha256": "5ae10b5d5066d33ab91caaaefeb26b519daefabbbc62f2e79ed58918ef911d49",
-   "content_key": "333f0353ce1ee5e7042a71f29f8eda24498da97eb2aac257f0523ba888c5c39f",
+   "bytes": 34445113,
+   "previous_bytes": 34421804,
+   "sha256": "67929c47f8851bd7a7a2fc977d9e23c5fbc1def7037fb32decf7c151fdf57bca",
+   "content_key": "86d84350bda50199db45d63baa8a74ede31a14d082be47efa2816afb2384af71",
    "changed": true,
-   "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "content_changed_utc": "2026-12-12T01:09:23Z",
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "floor roll calls",
@@ -93,12 +93,12 @@
    "critical": true,
    "vintage": "current Congress",
    "bytes": 345506,
-   "previous_bytes": 338061,
+   "previous_bytes": 345506,
    "sha256": "b643f7dc4244ba2d8c6338fd475f061daa0fd288a5e56598fd27c48af7e4d9eb",
    "content_key": "b643f7dc4244ba2d8c6338fd475f061daa0fd288a5e56598fd27c48af7e4d9eb",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "senator votes",
@@ -107,12 +107,12 @@
    "critical": true,
    "vintage": "current Congress",
    "bytes": 2738893,
-   "previous_bytes": 2673380,
+   "previous_bytes": 2738893,
    "sha256": "1214d85260d37b114292602e08c75bf7d656f779211ad1dcae4ce558190661b0",
    "content_key": "1214d85260d37b114292602e08c75bf7d656f779211ad1dcae4ce558190661b0",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "state ideology",
@@ -126,7 +126,7 @@
    "content_key": "3ba4d42dc321fb717f2f86e09074136858753a64a0a546e0c5a468f739cb87e6",
    "changed": false,
    "content_changed_utc": "2026-09-23T13:05:55Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "joint resolutions (Senate)",
@@ -135,12 +135,12 @@
    "critical": false,
    "vintage": "current Congress; GovInfo republishes daily",
    "bytes": 545554,
-   "previous_bytes": 541910,
+   "previous_bytes": 545554,
    "sha256": "84121768d2279e70e8d367b297034a37940ccf1aba0cdd1f3f499349f1a0723e",
    "content_key": "809ca1a02ba6c9a9fbe814eeed01317aab57ff2f1887cb2bcd427ef5431971d0",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "joint resolutions (House)",
@@ -149,12 +149,12 @@
    "critical": false,
    "vintage": "current Congress; GovInfo republishes daily",
    "bytes": 700693,
-   "previous_bytes": 686699,
+   "previous_bytes": 700693,
    "sha256": "f8dd13f53e924a5b3c27f17776a09f8d50d124b0044d6a416c4490a8c0f1841d",
    "content_key": "8026454a0fa0061155f7e7f47c1c043a5b27185b81bddbe26a43955ff2e8eb38",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "simple resolutions (Senate)",
@@ -162,13 +162,13 @@
    "file": "BILLSTATUS-119-sres.zip",
    "critical": false,
    "vintage": "current Congress; GovInfo republishes daily",
-   "bytes": 2251991,
-   "previous_bytes": 2204924,
-   "sha256": "951c654aa1ea49c8c061f40fdfd80df7ee16c6a4f0cc9fb4c14e93394d752e74",
-   "content_key": "0b5f94828977b71436120cf8053c98f25f4a5dda1b9134a6754c07d5a6a6f8c7",
+   "bytes": 2252771,
+   "previous_bytes": 2251991,
+   "sha256": "09d18f31d805f7d660b78bbf726c386d870d8c09adcbcd82e7ac50cc3860bccd",
+   "content_key": "55fd26d89dc052d7d8d16355cfd12f7e11f4003d18019f5c9c6fc75ae5236999",
    "changed": true,
-   "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "content_changed_utc": "2026-12-12T01:09:23Z",
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "concurrent resolutions (Senate)",
@@ -177,12 +177,12 @@
    "critical": false,
    "vintage": "current Congress; GovInfo republishes daily",
    "bytes": 203619,
-   "previous_bytes": 203411,
+   "previous_bytes": 203619,
    "sha256": "15ecd64d3002be1d30548dcaa60c22917a76c55bd86c36b016d57e7b5c379df4",
    "content_key": "dd26587780080fc3cd5cd4aa9ef51c094ee1e9e0cd2fdecac3ac2ef99b8fad27",
-   "changed": true,
+   "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "concurrent resolutions (House)",
@@ -190,13 +190,13 @@
    "file": "BILLSTATUS-119-hconres.zip",
    "critical": false,
    "vintage": "current Congress; GovInfo republishes daily",
-   "bytes": 475710,
-   "previous_bytes": 470789,
-   "sha256": "6c95dad746cb8722b7e3d157cb9d0017d6d0b1de8d932d368cf7909694c3427f",
-   "content_key": "15867b9cf6c88e3e57a2583c41e980a6e0caa369182682f7e8b04e73822f7c9d",
+   "bytes": 475785,
+   "previous_bytes": 475710,
+   "sha256": "d776898c6102dde6796667ac4048e9f3ff31950f9898cc92bab17a9797360db9",
+   "content_key": "acd09aa2288663fc114ceadcb7125176b91f74c54f50dbc8f94dfbfc88403a82",
    "changed": true,
-   "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "content_changed_utc": "2026-12-12T01:09:23Z",
+   "checked_utc": "2026-12-12T01:09:23Z"
   },
   {
    "name": "state populations",
@@ -210,7 +210,7 @@
    "content_key": "b8b50bd345d8a5f33d5c8a28c95aeaa0a50971356f000d9b48276a65fd9022a7",
    "changed": false,
    "content_changed_utc": "2026-09-23T13:05:55Z",
-   "checked_utc": "2026-12-11T16:26:13Z"
+   "checked_utc": "2026-12-12T01:09:23Z"
   }
  ]
 }
