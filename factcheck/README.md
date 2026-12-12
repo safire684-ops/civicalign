@@ -113,7 +113,10 @@ How a verdict is decided:
 | **Minor Omission** | It leaves out only a narrow exception that doesn't substantially change the overall meaning. |
 | **Verified** | Every material statement is supported by official evidence. A materially incomplete claim is never Verified. |
 
-If a claim has several problems, the verdict is the first in this table. Every statement's finding, evidence,
+If a claim has several problems, the verdict is the first in this table. Claude also sees the other facts on the
+same bill page. An omission that one of them states is recorded as "covered by" that fact and doesn't lower the
+verdict, but only if the words Claude copies from that fact really are in it (owner's decision, 2026-12-12).
+Contradictions are always judged on the fact alone. Every statement's finding, evidence,
 source and significance is kept in the verdict file. Only "Verified" releases a held new claim. An omission of
 either kind keeps a new claim held until a person approves it.
 

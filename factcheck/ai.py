@@ -38,7 +38,7 @@ from .text import Text, claim_key, excerpt, normal
 
 RESULTS = Path(__file__).resolve().parent / "results"
 LEDGER = RESULTS / "ai_verdicts.jsonl"
-PROMPT_VERSION = "fc-facts-5"
+PROMPT_VERSION = "fc-facts-6"
 AI_STATUSES = (VERIFIED, INCORRECT, MATERIAL_OMISSION, MINOR_OMISSION, UNVERIFIABLE)
 WHOLE_UP_TO = 20000      # a cited document this short is shown whole
 AROUND = 3000            # otherwise, this many characters either side of the quoted words
@@ -73,6 +73,10 @@ one finding:
   substantially change its overall meaning.
 - "not_in_sources": the sources don't settle it either way. Never call a statement contradicted or incomplete just
   because the sources don't mention something.
+The site shows each claim together with other facts about the same bill. Before you record an omission, check those
+other facts [F1], [F2], ...: if one of them states the omitted condition or exception, still record the omission,
+but set "covered_by" to that fact's label and copy into "covered_words" the exact words of that fact that state it.
+Otherwise leave both "". Never use the other facts as evidence, and never excuse a contradiction with them.
 EVIDENCE IS REQUIRED for every statement except not_in_sources: for a supported statement, the source words that
 support it; for a contradiction or omission, the source words that show the problem or the omitted condition. Copy
 the words exactly as they appear, character for character, without dropping or changing any word (at most 80 words;
@@ -91,12 +95,14 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict
               "properties": {"id": {"type": "integer"}, "summary": {"type": "string"},
                              "statements": {"type": "array", "items": {
                                  "type": "object", "additionalProperties": False,
-                                 "required": ["statement", "finding", "source", "evidence", "problem", "significance"],
+                                 "required": ["statement", "finding", "source", "evidence", "problem", "significance",
+                                              "covered_by", "covered_words"],
                                  "properties": {"statement": {"type": "string"},
                                                 "finding": {"type": "string", "enum": list(STATEMENT_FINDINGS)},
                                                 "source": {"type": "string"}, "evidence": {"type": "string"},
                                                 "problem": {"type": "string", "enum": list(PROBLEMS)},
-                                                "significance": {"type": "string"}}}}}}}}}
+                                                "significance": {"type": "string"},
+                                                "covered_by": {"type": "string"}, "covered_words": {"type": "string"}}}}}}}}}
 
 
 def claims(site: Site, bills: list[dict] | None = None) -> list[dict]:
@@ -105,8 +111,9 @@ def claims(site: Site, bills: list[dict] | None = None) -> list[dict]:
     out = []
     for b in bills if bills is not None else site.files.get("bills") or []:
         k = b.get("key_facts") or {}
+        page = [{"label": f"F{f.get('id')}", "claim": f.get("claim") or ""} for f in k.get("facts", [])]
         for f in k.get("facts", []):
-            out.append({"key": claim_key(b["id"], f.get("claim"), f.get("quote"), f.get("source")), "bill": b["id"], "label": b["label"],
+            out.append({"page": [x for x in page if x["label"] != f"F{f.get('id')}"], "key": claim_key(b["id"], f.get("claim"), f.get("quote"), f.get("source")), "bill": b["id"], "label": b["label"],
                         "type": b["type"], "number": b["number"], "version": k.get("text_version") or b.get("text_version"),
                         "id": f.get("id"), "claim": f.get("claim"), "quote": f.get("quote"), "source": f.get("source"),
                         "must_say": bool(f.get("must_say")), "side": f.get("side"), "part": f.get("part"), "where": site.link(f"bills/{b['id']}")})
@@ -114,7 +121,7 @@ def claims(site: Site, bills: list[dict] | None = None) -> list[dict]:
             if e.get("text"):
                 out.append({"key": claim_key(b["id"], e.get("text"), None, "explanation"), "bill": b["id"], "label": b["label"],
                             "type": b["type"], "number": b["number"], "version": b.get("text_version"), "id": f"explanation-{n}",
-                            "claim": e.get("text"), "quote": None, "source": "bill", "must_say": True, "part": None, "where": site.link(f"bills/{b['id']}")})
+                            "claim": e.get("text"), "quote": None, "source": "bill", "must_say": True, "part": None, "page": page, "where": site.link(f"bills/{b['id']}")})
     return out
 
 
@@ -173,12 +180,15 @@ def _prompt(label: str, items: list[dict]) -> str:
     parts = [f"Bill: {label}. Check every material statement in each claim against that claim's sources.\n"]
     for c in items:
         parts.append(f"=== Claim id {c['n']} ===\nClaim: {c['claim']}\nWords it cites: {c['quote'] or '(none)'}\n{c.get('note', '')}")
+        if c.get("page"):
+            parts.append("Other facts shown on the same bill page (use ONLY to see whether an omission is covered there):\n"
+                         + "\n".join(f"[{x['label']}] {x['claim']}" for x in c["page"]) + "\n")
         for src in c["sources"]:
             parts.append(f"[{src['label']}] {src['title']}\n{src['text']}\n")
     return "\n".join(parts)
 
 
-def combine(statements: list[dict], sources: list[dict]) -> tuple[str, list[dict]]:
+def combine(statements: list[dict], sources: list[dict], page: list[dict] | None = None) -> tuple[str, list[dict]]:
     """The claim's verdict, decided here from the statement findings, not by the AI. A finding counts only if its
     evidence is really in the source it names (else it becomes not_in_sources); an omission also needs its
     significance explained. Then, in this order:
@@ -187,7 +197,10 @@ def combine(statements: list[dict], sources: list[dict]) -> tuple[str, list[dict
       Unable to Verify       any statement isn't settled by the sources (or there are no statements);
       Minor Omission         any statement leaves out only a narrow exception;
       Verified               every material statement is supported.
+    An omission that another fact on the same bill page states (owner's decision, 2026-12-12) is recorded as covered
+    and doesn't lower the verdict, but only if the words the AI copies from that fact really are in it.
     A materially incomplete claim is never Verified."""
+    facts = {x["label"]: Text(x["claim"]) for x in page or []}
     texts = {s["label"]: Text(s["text"]) for s in sources}
     checked = []
     for st in statements:
@@ -200,8 +213,14 @@ def combine(statements: list[dict], sources: list[dict]) -> tuple[str, list[dict
             elif st["finding"] in ("material_omission", "minor_omission") and not (st.get("significance") or "").strip():
                 st["note"] = "the AI didn't explain the omission's significance, so it isn't used"
                 st["finding"] = "not_in_sources"
+        if st.get("finding") in ("material_omission", "minor_omission") and (st.get("covered_by") or "").strip():
+            other = facts.get(st["covered_by"].strip())
+            if other is not None and _evidence_in(st.get("covered_words"), other):
+                st["covered"] = True
+            else:
+                st["note"] = f"the AI said {st['covered_by']} covers this, but the words it copied aren't in that fact, so the omission stands"
         checked.append(st)
-    found = {st["finding"] for st in checked}
+    found = {st["finding"] for st in checked if not st.get("covered")}
     if not checked:
         return UNVERIFIABLE, checked
     for finding, status in (("contradicted", INCORRECT), ("material_omission", MATERIAL_OMISSION),
@@ -216,10 +235,11 @@ def _explain(summary: str, statements: list[dict]) -> tuple[str, str]:
              "minor_omission": "minor omission", "not_in_sources": "not in the sources"}
     lines = []
     for st in statements:
-        tag = marks[st["finding"]] + (f": {PROBLEM_WORDS[st['problem']]}" if st["finding"] == "contradicted" and st.get("problem") in PROBLEM_WORDS else "")
+        tag = marks[st["finding"]] + (f": {PROBLEM_WORDS[st['problem']]}" if st["finding"] == "contradicted" and st.get("problem") in PROBLEM_WORDS else "") \
+            + (f", covered by {st['covered_by']} on the same page" if st.get("covered") else "")
         why = f" Significance: {st['significance']}" if st["finding"] in ("contradicted", "material_omission", "minor_omission") and st.get("significance") else ""
         lines.append(f"[{tag}] {st['statement']}{why}" + (f" ({st['note']})" if st.get("note") else ""))
-    problems = [st for st in statements if st["finding"] in ("contradicted", "material_omission", "minor_omission")]
+    problems = [st for st in statements if st["finding"] in ("contradicted", "material_omission", "minor_omission") and not st.get("covered")]
     shown = problems or [st for st in statements if st["finding"] == "supported"]
     evidence = " ... ".join(f"[{st['source']}] {st['evidence']}" for st in shown if st.get("evidence"))
     return f"{summary} Statements: " + "; ".join(lines), evidence
@@ -270,10 +290,11 @@ def _open(fetch: Fetcher, texts: dict, url: str | None):
 
 def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int | None = None, model: str | None = None,
           ask=ask_claude, path: Path = LEDGER, redo: bool = False, log=print, bills: list[dict] | None = None,
-          per_call: int = 4) -> dict:
+          per_call: int = 4, keys: set[str] | None = None) -> dict:
     """Check claims one bill at a time and append the verdicts. Claims with a verdict are skipped unless `redo`."""
     done = read_ledger(path)
-    todo = [c for c in claims(site, bills) if (redo or c["key"] not in done) and (not only or c["bill"] in only)]
+    todo = [c for c in claims(site, bills) if (redo or c["key"] not in done) and (not only or c["bill"] in only)
+            and (keys is None or c["key"] in keys)]
     todo = todo[:limit] if limit else todo
     by_bill, texts, tally = defaultdict(list), {}, defaultdict(int)
     congress = int(site.core["meta"]["congress"])
@@ -322,7 +343,7 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
                 if not v:
                     status, reason, ev, statements = UNVERIFIABLE, "The AI gave no verdict for this claim.", "", []
                 else:
-                    status, statements = combine(v.get("statements") or [], c["sources"])
+                    status, statements = combine(v.get("statements") or [], c["sources"], c.get("page"))
                     reason, ev = _explain(v.get("summary", ""), statements)
                 _append(path, c, c["url"], status, reason, ev, (v or {}).get("_model") or model or "claude-code-default",
                         statements=statements, sources=[{k: s[k] for k in ("label", "title", "url")} for s in c["sources"]])

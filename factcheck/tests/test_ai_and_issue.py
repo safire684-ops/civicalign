@@ -20,7 +20,8 @@ def V(n, *statements, summary=""):
     return {"id": n, "summary": summary, "statements": [
         {"statement": f"statement {i}", "finding": st[0], "evidence": st[1], "source": st[2] if len(st) > 2 else "S1",
          "problem": "wrong" if st[0] == "contradicted" else "",
-         "significance": "It changes who is covered." if st[0] in ("contradicted", "material_omission", "minor_omission") else ""}
+         "significance": "It changes who is covered." if st[0] in ("contradicted", "material_omission", "minor_omission") else "",
+         "covered_by": st[3] if len(st) > 3 else "", "covered_words": st[4] if len(st) > 4 else ""}
         for i, st in enumerate(statements, 1)]}
 
 
@@ -84,6 +85,27 @@ class AIStage(unittest.TestCase):
         self.assertIn("didn't explain", checked[1]["note"])
         made_up = ai.combine(V(1, ok, ("material_omission", "except Hawaii"))["statements"], src)[0]
         self.assertEqual(made_up, UNVERIFIABLE, "an omission needs the omitted words from the source")
+
+    def test_an_omission_another_fact_on_the_page_states_doesnt_lower_the_verdict(self):
+        src = [{"label": "S1", "title": "", "url": "", "text": "Pay $5 to each State, except Alaska. Lasts 2 years."}]
+        page = [{"label": "F2", "claim": "Alaska gets nothing under the bill."}]
+        ok = ("supported", "Pay $5 to each State")
+        covered = ("material_omission", "except Alaska", "S1", "F2", "Alaska gets nothing")
+        status, checked = ai.combine(V(1, ok, covered)["statements"], src, page)
+        self.assertEqual(status, VERIFIED)
+        self.assertTrue(checked[1]["covered"])
+        self.assertIn("covered by F2 on the same page", ai._explain("", checked)[0])
+        made_up = ("material_omission", "except Alaska", "S1", "F2", "Alaska is excluded")
+        status, checked = ai.combine(V(1, ok, made_up)["statements"], src, page)
+        self.assertEqual(status, MATERIAL_OMISSION, "the covering words must really be in that fact")
+        self.assertIn("omission stands", checked[1]["note"])
+        wrong = ("contradicted", "Lasts 2 years", "S1", "F2", "Alaska gets nothing")
+        self.assertEqual(ai.combine(V(1, ok, wrong)["statements"], src, page)[0], INCORRECT, "contradictions are never excused")
+
+    def test_the_prompt_lists_the_pages_other_facts(self):
+        ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, limit=1, ask=self.ask([V(1, ("supported", "provide $5,000,000"))]))
+        self.assertIn("Other facts shown on the same bill page", self.prompts[0])
+        self.assertIn("[F2] It is the Example Act.", self.prompts[0])
 
     def test_each_omission_is_documented_with_its_significance_and_evidence(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
