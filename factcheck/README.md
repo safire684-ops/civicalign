@@ -37,7 +37,7 @@ the checker. Every report lists these gaps too.
 ## Results
 
 Each claim is classified as **Verified**, **Potentially Incorrect**, **Outdated**, **Inconsistent** or
-**Unable to Verify**. Verified items are counted. Every other result is a finding with:
+**Unable to Verify**. AI-written claims can also be **Material Omission** or **Minor Omission** (see below). Verified items are counted. Every other result is a finding with:
 - the claim;
 - where it appears on the site;
 - the source links;
@@ -85,14 +85,37 @@ On a computer signed in to Claude Code (run `claude` once and sign in if it asks
     python -m factcheck ai --bills data/legislative/119/<date>/bills.json   # new claims the site is holding back
 
 How it runs:
-- Claude runs with **no tools**: it can't browse, read files or run anything. It only sees the claim, the words it
-  cites and an excerpt of the official text, all fetched by this program.
-- Any API key in the environment is removed first, so it can only use the Claude Code sign-in, never a paid API.
+- Claude runs with **no tools**: it can't browse, read files or run anything. It also gets no settings, nothing piped in,
+  and runs from an empty folder.
+- Every API key, server address and cloud-provider setting is removed first, so it can only use the Claude Code
+  sign-in, never a paid API. `claude auth status` should say `"authMethod": "claude.ai"`.
 
-How its verdicts are checked:
-- Claude must quote the official text as evidence. If the quote isn't really there, the verdict becomes
-  "Unable to Verify".
-- A "Verified" verdict with no evidence also becomes "Unable to Verify".
+What Claude is shown for each claim (numbered sources S1, S2, ...):
+- the source the claim cites, in the right version. A fact about the law *without* the bill gets the U.S. Code as
+  it stood before this Congress;
+- the bill's own section that the fact names, with its amendment text;
+- each law that section changes, as it stood before this Congress, around the words the bill strikes;
+- for Federal Register documents and public laws, the document's opening (title, agency, dates).
+
+How a verdict is decided:
+- Claude splits the claim into every material statement (each number, date, body, condition, effect, attribution).
+  For each one it says: supported, contradicted, a material omission, a minor omission, or not in the sources. It
+  quotes the source word for word, and for problems explains their significance.
+- This program checks each quote really is in that source. If not, or if an omission's significance isn't given,
+  that statement counts as "not in the sources".
+- The program, not Claude, sets the verdict (owner's classification, 2026-12-12):
+
+| Verdict | Meaning |
+|---|---|
+| **Potentially Incorrect** | A factual contradiction: the sources say otherwise, the claim overstates them, or credits the wrong body. |
+| **Material Omission** | It leaves out a condition that significantly changes the claim's meaning. |
+| **Unable to Verify** | The sources don't give enough evidence for some statement (unsupported, not shown false). |
+| **Minor Omission** | It leaves out only a narrow exception that doesn't substantially change the overall meaning. |
+| **Verified** | Every material statement is supported by official evidence. A materially incomplete claim is never Verified. |
+
+If a claim has several problems, the verdict is the first in this table. Every statement's finding, evidence,
+source and significance is kept in the verdict file. Only "Verified" releases a held new claim. An omission of
+either kind keeps a new claim held until a person approves it.
 
 Verdicts are appended to `results/ai_verdicts.jsonl`. Review them, then commit them through a pull request. The
 next daily report shows them, and the site build uses them to release held claims.
