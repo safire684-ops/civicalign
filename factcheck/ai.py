@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,6 +32,15 @@ PROMPT_VERSION = "fc-facts-1"
 AI_STATUSES = (VERIFIED, INCORRECT, UNVERIFIABLE)
 # Keys that would make the Claude command line bill an API account instead of the signed-in subscription.
 PAID_KEYS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+# Anything that could send the request elsewhere or bill another account is removed, so Claude Code can only use
+# its own sign-in: API keys and tokens, cloud-provider switches, a different server address (ANTHROPIC_BASE_URL),
+# and settings inherited from another Claude Code session that started this program.
+DROPPED_PREFIXES = ("ANTHROPIC_", "CLAUDE", "AWS_", "GOOGLE_", "VERTEX_", "AZURE_")
+
+
+def clean_env(environ=None) -> dict:
+    environ = os.environ if environ is None else environ
+    return {k: v for k, v in environ.items() if k not in PAID_KEYS and not k.upper().startswith(DROPPED_PREFIXES) and k != "AI_AGENT"}
 
 SYSTEM = """You are an independent fact checker for CivicAlign, a nonpartisan website about the U.S. Senate.
 You check claims that another AI wrote about a bill or resolution. For each claim you get the exact words it cites
@@ -136,12 +146,15 @@ def ask_claude(prompt: str, model: str | None = None, timeout: int = 600) -> lis
     exe = shutil.which("claude")
     if not exe:
         raise RuntimeError("the Claude Code command line (`claude`) isn't installed on this computer")
-    env = {k: v for k, v in os.environ.items() if k not in PAID_KEYS}
+    env = clean_env()
+    # Isolated: no tools, no MCP servers, no settings, hooks, skills or project files, run from an empty folder, and
+    # nothing on its input (Claude Code adds anything piped to it to the prompt).
     cmd = [exe, "-p", prompt, "--tools", "", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
-           "--system-prompt", SYSTEM, "--json-schema", json.dumps(SCHEMA)]
+           "--setting-sources", "", "--disable-slash-commands", "--system-prompt", SYSTEM, "--json-schema", json.dumps(SCHEMA)]
     if model:
         cmd += ["--model", model]
-    out = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=timeout)
+    with tempfile.TemporaryDirectory(prefix="factcheck-ai-") as empty:
+        out = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=timeout, cwd=empty, stdin=subprocess.DEVNULL)
     try:
         reply = json.loads(out.stdout)
     except ValueError:
@@ -151,7 +164,15 @@ def ask_claude(prompt: str, model: str | None = None, timeout: int = 600) -> lis
     data = reply.get("structured_output")
     if data is None:
         data = json.loads(reply.get("result") or "{}")
-    return data.get("verdicts", [])
+    used = ",".join(sorted(reply.get("modelUsage") or {})) or None      # the model that actually answered
+    return [{**v, "_model": used} for v in data.get("verdicts", [])]
+
+
+def _evidence_in(evidence: str, text) -> bool:
+    """The AI's evidence must be the official text's own words. Pieces joined by "..." are checked one by one,
+    each found exactly or with only spacing, quotation-mark or capital differences."""
+    pieces = [p.strip() for p in (evidence or "").split("...") if p.strip(" .")]
+    return bool(pieces) and all(text.find(p)[0] is not None for p in pieces)
 
 
 def _open(fetch: Fetcher, texts: dict, url: str | None):
@@ -215,9 +236,9 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
                     status, reason, ev = UNVERIFIABLE, "The AI gave no verdict for this claim.", ""
                 else:
                     status, reason, ev = v["status"], v["reason"], v["evidence"]
-                    if status != UNVERIFIABLE and (not ev or ev not in c["text"]):
+                    if status != UNVERIFIABLE and not _evidence_in(ev, c["text"]):
                         status, reason = UNVERIFIABLE, f"The AI's quoted evidence isn't in the official text, so its verdict ({v['status']}) isn't used. {reason}"
-                _append(path, c, c["url"], status, reason, ev, model or "claude-code-default")
+                _append(path, c, c["url"], status, reason, ev, (v or {}).get("_model") or model or "claude-code-default")
                 tally[status] += 1
             log(f"{bill}: {len(chunk)} claims checked")
     return dict(tally)
