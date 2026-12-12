@@ -37,7 +37,7 @@ the checker. Every report lists these gaps too.
 ## Results
 
 Each claim is classified as **Verified**, **Potentially Incorrect**, **Outdated**, **Inconsistent** or
-**Unable to Verify**. Verified items are counted. Every other result is a finding with:
+**Unable to Verify**. AI-written claims can also be **Material Omission** or **Minor Omission** (see below). Verified items are counted. Every other result is a finding with:
 - the claim;
 - where it appears on the site;
 - the source links;
@@ -98,15 +98,24 @@ What Claude is shown for each claim (numbered sources S1, S2, ...):
 - for Federal Register documents and public laws, the document's opening (title, agency, dates).
 
 How a verdict is decided:
-- Claude splits the claim into every material statement, such as each number, date, body, condition, effect and
-  attribution.
-- For each statement, Claude says whether it is supported, contradicted or not in the sources, quoting the source
-  word for word.
-- This program checks each quote really is in that source. If it isn't, the statement counts as "not in the sources".
-- The program, not Claude, then sets the verdict:
-  - **Verified** only if every statement is supported;
-  - **Potentially Incorrect** if any statement is contradicted (false or misleading);
-  - otherwise **Unable to Verify** (unsupported, not shown false).
+- Claude splits the claim into every material statement (each number, date, body, condition, effect, attribution).
+  For each one it says: supported, contradicted, a material omission, a minor omission, or not in the sources. It
+  quotes the source word for word, and for problems explains their significance.
+- This program checks each quote really is in that source. If not, or if an omission's significance isn't given,
+  that statement counts as "not in the sources".
+- The program, not Claude, sets the verdict (owner's classification, 2026-12-12):
+
+| Verdict | Meaning |
+|---|---|
+| **Potentially Incorrect** | A factual contradiction: the sources say otherwise, the claim overstates them, or credits the wrong body. |
+| **Material Omission** | It leaves out a condition that significantly changes the claim's meaning. |
+| **Unable to Verify** | The sources don't give enough evidence for some statement (unsupported, not shown false). |
+| **Minor Omission** | It leaves out only a narrow exception that doesn't substantially change the overall meaning. |
+| **Verified** | Every material statement is supported by official evidence. A materially incomplete claim is never Verified. |
+
+If a claim has several problems, the verdict is the first in this table. Every statement's finding, evidence,
+source and significance is kept in the verdict file. Only "Verified" releases a held new claim. An omission of
+either kind keeps a new claim held until a person approves it.
 
 Verdicts are appended to `results/ai_verdicts.jsonl`. Review them, then commit them through a pull request. The
 next daily report shows them, and the site build uses them to release held claims.

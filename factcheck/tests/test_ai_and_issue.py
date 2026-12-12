@@ -10,7 +10,7 @@ from factcheck import ai, issue, report
 from factcheck import evidence as E
 from factcheck import official as O
 from factcheck.text import Text
-from factcheck.model import CheckResult, INCORRECT, SERIOUS, UNVERIFIABLE, VERIFIED
+from factcheck.model import CheckResult, INCORRECT, MATERIAL_OMISSION, MINOR, MINOR_OMISSION, MODERATE, SERIOUS, UNVERIFIABLE, VERIFIED
 from factcheck.site import LIVE, load
 from factcheck.tests import fixtures as F
 
@@ -19,7 +19,8 @@ def V(n, *statements, summary=""):
     """A stand-in AI verdict: statements are (finding, evidence[, source label])."""
     return {"id": n, "summary": summary, "statements": [
         {"statement": f"statement {i}", "finding": st[0], "evidence": st[1], "source": st[2] if len(st) > 2 else "S1",
-         "problem": "wrong" if st[0] == "contradicted" else ""}
+         "problem": "wrong" if st[0] == "contradicted" else "",
+         "significance": "It changes who is covered." if st[0] in ("contradicted", "material_omission", "minor_omission") else ""}
         for i, st in enumerate(statements, 1)]}
 
 
@@ -64,6 +65,37 @@ class AIStage(unittest.TestCase):
         by = {r["fact"]: r["status"] for r in self.rows()}
         self.assertEqual(by, {1: UNVERIFIABLE, 2: VERIFIED, 3: INCORRECT})
         self.assertEqual(ai.combine([], [{"label": "S1", "title": "", "url": "", "text": "x"}])[0], UNVERIFIABLE)
+
+    def test_omissions_are_kept_apart_from_contradictions_and_never_verified(self):
+        src = [{"label": "S1", "title": "", "url": "", "text": "Pay $5 to each State, except Alaska. Lasts 2 years."}]
+        ok = ("supported", "Pay $5 to each State")
+        cases = [([ok], VERIFIED),
+                 ([ok, ("minor_omission", "except Alaska")], MINOR_OMISSION),
+                 ([ok, ("material_omission", "except Alaska")], MATERIAL_OMISSION),
+                 ([ok, ("minor_omission", "except Alaska"), ("not_in_sources", "")], UNVERIFIABLE),
+                 ([ok, ("not_in_sources", ""), ("material_omission", "except Alaska")], MATERIAL_OMISSION),
+                 ([("material_omission", "except Alaska"), ("contradicted", "Lasts 2 years")], INCORRECT)]
+        for statements, want in cases:
+            self.assertEqual(ai.combine(V(1, *statements)["statements"], src)[0], want, statements)
+        no_why = V(1, ok, ("material_omission", "except Alaska"))["statements"]
+        no_why[1]["significance"] = ""
+        status, checked = ai.combine(no_why, src)
+        self.assertEqual(status, UNVERIFIABLE, "an omission must say how much it matters")
+        self.assertIn("didn't explain", checked[1]["note"])
+        made_up = ai.combine(V(1, ok, ("material_omission", "except Hawaii"))["statements"], src)[0]
+        self.assertEqual(made_up, UNVERIFIABLE, "an omission needs the omitted words from the source")
+
+    def test_each_omission_is_documented_with_its_significance_and_evidence(self):
+        ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
+            V(1, ("supported", "provide $5,000,000"), ("material_omission", "to each State")),
+            V(2, ("supported", "may be cited as the"), ("minor_omission", "Example Act")),
+            V(3, ("supported", "provide $5,000,000"))]))
+        by = {r["fact"]: r for r in self.rows()}
+        self.assertEqual((by[1]["status"], by[2]["status"], by[3]["status"]), (MATERIAL_OMISSION, MINOR_OMISSION, VERIFIED))
+        self.assertIn("[MATERIAL OMISSION] statement 2 Significance: It changes who is covered.", by[1]["reason"])
+        self.assertIn("[S1] to each State", by[1]["evidence"])
+        [r] = ai.recorded(self.site, self.tmp)
+        self.assertEqual(sorted((f.status, f.severity) for f in r.findings), [(MATERIAL_OMISSION, MODERATE), (MINOR_OMISSION, MINOR)])
 
     def test_evidence_must_be_in_the_source_it_names_and_pieces_are_checked_one_by_one(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([

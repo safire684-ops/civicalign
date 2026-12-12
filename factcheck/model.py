@@ -10,7 +10,10 @@ INCORRECT = "Potentially Incorrect"
 OUTDATED = "Outdated"
 INCONSISTENT = "Inconsistent"
 UNVERIFIABLE = "Unable to Verify"
-STATUSES = (VERIFIED, INCORRECT, OUTDATED, INCONSISTENT, UNVERIFIABLE)
+# For AI-written claims (owner's decision, 2026-12-12), omissions are kept apart from factual contradictions:
+MATERIAL_OMISSION = "Material Omission"   # leaves out a condition that significantly changes the claim's meaning
+MINOR_OMISSION = "Minor Omission"         # leaves out a narrow exception that doesn't substantially change it
+STATUSES = (VERIFIED, INCORRECT, MATERIAL_OMISSION, OUTDATED, INCONSISTENT, UNVERIFIABLE, MINOR_OMISSION)
 
 # Serious factual errors are reviewed first: a wrong vote, count, score, party, state, seat or bill fact.
 SERIOUS, MODERATE, MINOR = "serious", "moderate", "minor"
