@@ -24,7 +24,7 @@ It never changes the website: every correction needs a person's approval.
 | Who is seated, party, state, term end | congress-legislators roster |
 | Voting positions, vote counts, red/yellow voting-history cautions | Voteview member file |
 | Senate median and population-weighted average, recomputed by the rule in METHODOLOGY.md | Voteview, roster, Census |
-| Every roll call's date, counts and result, and whether the result follows from the counts | Voteview roll calls |
+| Every roll call's date, counts and result, and whether the result follows from the counts | Voteview roll calls; the Senate's own record settles date differences |
 | How each senator voted on each roll call | Voteview votes |
 | Committee members and titles | congress-legislators committee membership |
 | Bill titles, sponsors, introduction dates, latest actions | GovInfo bill status |

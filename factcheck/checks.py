@@ -6,6 +6,7 @@ stored copies of the sources or its own verification results, so a mistake there
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 import statistics
 from collections import Counter, defaultdict
 from datetime import date
@@ -214,10 +215,22 @@ def floor_votes(site: Site, fetch: Fetcher) -> CheckResult:
                 r.notes.append(f"{v['id']}: the site explains individual votes but doesn't list the tally difference.")
         if v.get("date") == x["date"]:
             r.ok()
-        else:
-            r.flag(status=INCORRECT, severity=MODERATE, claim=f"Roll call {v['id']} took place on {v.get('date')}.", where=where, sources=[url],
-                   evidence=f"Voteview dates it {x['date']}.",
-                   reason="The date differs from Voteview. Sessions that run past midnight can carry two dates; the Senate's own record settles it.", site_value=v.get("date"), source_value=x["date"])
+        else:   # Voteview and the site disagree: the Senate's own roll-call record settles it
+            senate_url = O.senate_vote_url(v["id"])
+            try:
+                senate = O.senate_vote_date(fetch, v["id"])
+            except (SourceError, ValueError, ET.ParseError) as e:
+                senate = None
+                r.notes.append(f"{v['id']}: the Senate's record couldn't be read to settle the date ({e}).")
+            if senate == v.get("date"):
+                r.ok()
+                r.notes.append(f"{v['id']}: Voteview dates it {x['date']}; the Senate's own record gives {senate}, as the site does.")
+            else:
+                r.flag(status=INCORRECT, severity=MODERATE, claim=f"Roll call {v['id']} took place on {v.get('date')}.", where=where,
+                       sources=[url, senate_url],
+                       evidence=f"Voteview dates it {x['date']}." + (f" The Senate's own record gives {senate}." if senate else " The Senate's own record couldn't be read."),
+                       reason="The date differs from the official record." if senate else "The date differs from Voteview, and the Senate's record couldn't confirm it.",
+                       site_value=v.get("date"), source_value=senate or x["date"])
         # Internal agreement: the count by party and the individual votes must add up to the totals the site prints.
         party = Counter()
         for counts in (v.get("by_party") or {}).values():

@@ -105,6 +105,25 @@ def text_url(source: str, congress: int, kind: str, number: str, version: str) -
     return None
 
 
+SENATE_VOTES = "https://www.senate.gov/legislative/LIS/roll_call_votes"
+
+
+def senate_vote_url(vote_id: str) -> str:
+    """The Senate's own roll-call record, for example 119-1-74 -> .../vote1191/vote_119_1_00074.xml."""
+    congress, session, number = vote_id.split("-")
+    return f"{SENATE_VOTES}/vote{congress}{session}/vote_{congress}_{session}_{int(number):05d}.xml"
+
+
+def senate_vote_date(fetch: Fetcher, vote_id: str) -> str:
+    """The date (YYYY-MM-DD) the Senate's own record gives a roll call, e.g. from "February 20, 2025,  11:51 PM"."""
+    from datetime import datetime
+    raw = ET.fromstring(fetch.get(senate_vote_url(vote_id))).findtext("vote_date") or ""
+    day = re.match(r"\s*([A-Za-z]+ \d{1,2}, \d{4})", raw)
+    if not day:
+        raise ValueError(f"no date in the Senate's record for {vote_id}: {raw!r}")
+    return datetime.strptime(day.group(1), "%B %d, %Y").date().isoformat()
+
+
 def edition_before(url: str | None, congress: int) -> tuple[str, int] | None:
     """For a U.S. Code link: the yearly edition in force when this Congress began, before any of its laws changed
     the Code. A fact about the law *without* a bill describes that edition: once the bill is law, today's Code

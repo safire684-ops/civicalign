@@ -128,6 +128,20 @@ class FloorVotes(unittest.TestCase):
         files["votes"][1]["result"] = "Amendment Agreed to"
         self.assertIn((INCONSISTENT, SERIOUS), statuses(K.floor_votes(*site_and_fetch(core, files))))
 
+    def test_a_date_difference_is_settled_by_the_senates_own_record(self):
+        late = F.rollcalls_csv().replace("2025-01-10", "2025-01-11")
+        senate = lambda day: {O.senate_vote_url(f"{F.C}-1-2"): f"<roll_call_vote><vote_date>January {day}, 2025,  11:51 PM</vote_date></roll_call_vote>"}
+        vv = {f"{O.VOTEVIEW}/rollcalls/S{F.C}_rollcalls.csv": late}
+        r = K.floor_votes(*site_and_fetch(**vv, **senate(10)))           # the Senate agrees with the site
+        self.assertEqual(r.findings, [])
+        self.assertTrue(any("the Senate's own record gives 2025-01-10, as the site does" in n for n in r.notes))
+        r = K.floor_votes(*site_and_fetch(**vv, **senate(11)))           # the Senate agrees with Voteview
+        self.assertEqual(statuses(r), [(INCORRECT, MODERATE)])
+        self.assertEqual(r.findings[0].sources[-1], "https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00002.xml")
+        r = K.floor_votes(*site_and_fetch(**vv))                         # the Senate's record can't be read
+        self.assertEqual(statuses(r), [(INCORRECT, MODERATE)])
+        self.assertIn("couldn't be read", r.findings[0].evidence)
+
     def test_newer_roll_calls_on_voteview_make_the_site_outdated(self):
         extra = F.rollcalls_csv() + f"{F.C},Senate,3,2025-01-11,1,3,50,50,Motion Rejected\n"
         r = K.floor_votes(*site_and_fetch(**{f"{O.VOTEVIEW}/rollcalls/S{F.C}_rollcalls.csv": extra}))

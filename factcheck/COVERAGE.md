@@ -17,11 +17,11 @@ How checking works:
 | Vote counts ("N votes, N of them in the Senate this Congress") | Profiles, list | Source check | Voteview members, votes |
 | Red/yellow voting-history cautions (100 / 300 votes) | Profiles, list, chart | Source check | Voteview members |
 | Senate median and population-weighted average | Senate page | Source check, recomputed by the METHODOLOGY rule | Voteview, roster, Census |
-| Roll-call date, totals, totals by party, result | Vote pages | Source check | Voteview roll calls |
+| Roll-call date, totals, totals by party, result | Vote pages | Source check | Voteview roll calls; senate.gov roll-call record when dates differ |
 | How each senator voted | Vote pages, profiles, comparisons | Source check | Voteview votes |
 | Committee members and titles (chair, ranking member) | Committee pages, profiles | Source check | congress-legislators committee membership |
 | Bill title, sponsor, introduction date, latest action | Bill pages | Source check | GovInfo bill status |
-| The words each AI-drafted bill fact quotes | Bill pages ("What it would change") | Source check: the quote must appear in the cited text | GovInfo bill text, U.S. Code, Federal Register, public laws |
+| The words each AI-drafted bill fact quotes | Bill pages ("What it would change") | Source check: the quote must appear in the cited text. Facts about the law without the bill are also checked against the U.S. Code edition from before this Congress | GovInfo bill text, U.S. Code, Federal Register, public laws |
 | Whether each AI-drafted bill fact is right | Bill pages | AI review (needs the owner's Claude Code sign-in) | Same texts |
 | How current the data is | Data dates | Source check against the site's own dates | — |
 
