@@ -43,12 +43,15 @@ SOURCES = {"daily": "Daily update", "monitor": "Live site check"}
 
 
 def sections(text: str | None) -> dict[str, str]:
-    """The current section of each check in an alert's body. A body from before sections existed counts as empty."""
+    """The current section of each check in an alert's body, without its heading (body() adds that back, so keeping it
+    here would add one more heading every time the other check rewrites the alert). Headings already repeated by that
+    bug are dropped too. A body from before sections existed counts as empty."""
     out = {}
     for key in SOURCES:
         m = re.search(rf"<!-- {key} -->\n(.*?)\n<!-- /{key} -->", text or "", re.S)
-        if m and m.group(1).strip():
-            out[key] = m.group(1).strip()
+        inner = re.sub(rf"^(?:\s*\*\*{re.escape(SOURCES[key])}\*\*\s*)+", "", m.group(1)) if m else ""
+        if inner.strip():
+            out[key] = inner.strip()
     return out
 
 

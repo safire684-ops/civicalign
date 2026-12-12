@@ -246,3 +246,25 @@ def test_the_two_checks_keep_their_own_sections_and_close_only_together():
 def test_the_monitor_reports_a_clean_site_to_its_own_section():
     y = (ROOT / ".github" / "workflows" / "monitor.yml").read_text()
     assert 'data_alert.py --watch-failed ""' in y and "if: steps.live.outputs.failed" not in y
+
+
+def test_rewriting_the_alert_keeps_one_heading_per_section():
+    """Regression (2026-12-12): each rewrite by the other check added another "**Daily update**" heading."""
+    issue = {"number": 18, "title": ALERT.TITLE, "body": None, "state": "open"}
+    def call(path, method="GET", payload=None):
+        if method == "GET":
+            return [issue] if issue["state"] == "open" and issue["body"] is not None else []
+        issue.update(payload if method == "PATCH" else {"body": payload["body"], "state": "open"})
+        return issue
+    ALERT.apply(["Stale legislative data: old drop."], "run/1", call)
+    for n in range(3):
+        ALERT.apply([], f"run/m{n}", call, source="monitor")
+        ALERT.apply(["The live site's data is old."], f"run/x{n}", call, source="monitor")
+    assert issue["body"].count("**Daily update**") == 1 and issue["body"].count("**Live site check**") == 1
+    assert "old drop" in issue["body"] and issue["body"].count("old drop") == 1
+
+
+def test_an_alert_with_repeated_headings_is_repaired():
+    doubled = "<!-- daily -->\n**Daily update**\n\n**Daily update**\n\n- Stale legislative data: x\n\nRun: r\n<!-- /daily -->"
+    assert ALERT.sections(doubled) == {"daily": "- Stale legislative data: x\n\nRun: r"}
+    assert ALERT.body(ALERT.sections(doubled)).count("**Daily update**") == 1
