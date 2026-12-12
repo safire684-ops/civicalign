@@ -22,6 +22,7 @@ import zipfile
 from pathlib import Path
 
 from . import build_pages as BP
+from . import factcheck_gate as FG
 from . import health as H
 from . import legislative as L
 from . import photos as PH
@@ -417,9 +418,7 @@ def build(cfg: Config = DEFAULT) -> dict[str, bytes]:
     template = TEMPLATE.read_text()
     if template.count("<!--DATA-->") != 1:
         raise BP.BuildError("site template must contain <!--DATA--> exactly once")
-    embedded = f'<script id="data" type="application/json">{_dump(core).replace("</", "<" + chr(92) + "/")}</script>'
-    pages = {PAGE: template.replace("<!--DATA-->", embedded).encode(),
-             "data/derived.json": _dump(derived).encode(), "data/engine_bills.json": _dump(engine_bills).encode(),
+    pages = {"data/derived.json": _dump(derived).encode(), "data/engine_bills.json": _dump(engine_bills).encode(),
              "data/bill_details.json": _dump(bill_details(cfg, L.load(cfg)["bills"])).encode(), "data/supplement.json": _dump(with_record(L.supplement(L.load(cfg), cfg), cfg)).encode()}
     bad = PH.verify(cfg)
     if bad:
@@ -429,6 +428,14 @@ def build(cfg: Config = DEFAULT) -> dict[str, bytes]:
     d = L.latest_dir(cfg)
     for name in COPIED:
         pages[f"data/{name}"] = (d / name).read_bytes()
+    # New AI-written claims wait for the fact checker or a person (factcheck_gate.py). With nothing held, the
+    # published bills file stays the verified copy byte for byte.
+    bills, held = FG.apply(json.loads(pages["data/bills.json"]), FG.cleared())
+    if held:
+        pages["data/bills.json"] = _dump(bills).encode()
+    core["meta"]["factcheck"] = {"held": len(held)}
+    embedded = f'<script id="data" type="application/json">{_dump(core).replace("</", "<" + chr(92) + "/")}</script>'
+    pages[PAGE] = template.replace("<!--DATA-->", embedded).encode()
     return pages
 
 

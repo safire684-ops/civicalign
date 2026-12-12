@@ -855,9 +855,56 @@ def site_drop_checks(drop_dir: Path, published: dict[str, bytes] | None = None) 
     bad = [n for n, want in manifest["files"].items() if _h.sha256((drop_dir / n).read_bytes()).hexdigest() != want]
     out = [Check("Site: legislative files match their manifest", not bad and len(manifest["files"]) == 8, f"changed {bad}" if bad else f"{len(manifest['files'])} files")]
     if published is not None:
-        differ = [n for n in ("votes.json", "positions.json", "bills.json", "committee_votes.json", "nominations.json") if published.get(f"data/{n}") != (drop_dir / n).read_bytes()]
+        differ = [n for n in ("votes.json", "positions.json", "committee_votes.json", "nominations.json") if published.get(f"data/{n}") != (drop_dir / n).read_bytes()]
         out.append(Check("Site: published data files are the verified copies", not differ, f"differ {differ}" if differ else ""))
+        out.append(site_factcheck_gate_check(json.loads((drop_dir / "bills.json").read_text()), published.get("data/bills.json", b""), (drop_dir / "bills.json").read_bytes()))
     return out
+
+
+def site_factcheck_gate_check(drop_bills: list[dict], published: bytes, drop_bytes: bytes, results: Path | None = None) -> Check:
+    """The published bills are the verified copy, except AI-written claims that aren't cleared: already published when
+    the fact checker arrived, found Verified by its AI review, or approved by a person. Recounted here with separate
+    code from factcheck_gate.py, from the checker's committed results."""
+    import hashlib as _h
+    from ..config import ROOT as _ROOT
+    results = results or _ROOT / "factcheck" / "results"
+    key = lambda *parts: _h.sha256(json.dumps(list(parts), ensure_ascii=False).encode()).hexdigest()
+    rows = lambda name: [json.loads(x) for x in (results / name).read_text().splitlines() if x.strip()] if (results / name).exists() else []
+    base = results / "published_before_checker.json"
+    ok = set(json.loads(base.read_text())["keys"]) if base.exists() else set()
+    last = {}
+    for v in rows("ai_verdicts.jsonl"):
+        last[v["key"]] = v["status"]
+    ok |= {k for k, s in last.items() if s == "Verified"} | {a["key"] for a in rows("approvals.jsonl") if a.get("approved_by")}
+    if published == drop_bytes:
+        uncleared = [b["id"] for b in drop_bills for f in (b.get("key_facts") or {}).get("facts", []) if key(b["id"], f.get("claim"), f.get("quote"), f.get("source")) not in ok]
+        uncleared += [b["id"] for b in drop_bills for e in b.get("explanations") or [] if e.get("text") and key(b["id"], e["text"], None, "explanation") not in ok]
+        return Check("Site: AI-written claims are shown only once cleared by the fact checker or a person", not uncleared,
+                     f"uncleared claims shown in {sorted(set(uncleared))[:5]}" if uncleared else "all shown claims cleared; none held")
+    try:
+        shown = json.loads(published)
+    except ValueError:
+        return Check("Site: AI-written claims are shown only once cleared by the fact checker or a person", False, "published bills file unreadable")
+    wrong, held = [], 0
+    if [b["id"] for b in shown] != [b["id"] for b in drop_bills]:
+        wrong.append("bill list differs")
+    for b, d in zip(shown, drop_bills):
+        if {k: v for k, v in b.items() if k not in ("key_facts", "explanations")} != {k: v for k, v in d.items() if k not in ("key_facts", "explanations")}:
+            wrong.append(b["id"])
+        want = [f for f in (d.get("key_facts") or {}).get("facts", []) if key(d["id"], f.get("claim"), f.get("quote"), f.get("source")) in ok]
+        held += len((d.get("key_facts") or {}).get("facts", [])) - len(want)
+        got = (b.get("key_facts") or {}).get("facts", [])
+        if got != want or (bool(b.get("key_facts")) != bool(want)):
+            wrong.append(b["id"])
+        for e, de in zip(b.get("explanations") or [], d.get("explanations") or []):
+            if de.get("text") and key(d["id"], de["text"], None, "explanation") not in ok:
+                held += 1
+                if e.get("text") or e.get("status") != "held":
+                    wrong.append(b["id"])
+            elif e != de:
+                wrong.append(b["id"])
+    return Check("Site: AI-written claims are shown only once cleared by the fact checker or a person", not wrong,
+                 f"wrong in {sorted(set(wrong))[:5]}" if wrong else f"{held} held")
 
 
 def site_join_checks(drop: dict, scored: set[str]) -> list[Check]:
