@@ -374,9 +374,11 @@ def test_committee_notes_and_corrections_are_shown():
     assert "esc(c.correction_note)" in TEMPLATE and "c.notes.map" in TEMPLATE and "P.party" in TEMPLATE and "P.caucus" in TEMPLATE
 
 
-def test_the_page_is_light_only():
-    assert "prefers-color-scheme" not in TEMPLATE and "color-scheme:light" in TEMPLATE
-    assert "civicalign.css" not in TEMPLATE, "the shared stylesheet carries a dark theme"
+def test_the_page_is_dark_only():
+    # The Darkroom redesign is dark on purpose: one theme, never switched by the visitor's system setting.
+    assert "prefers-color-scheme" not in TEMPLATE and "color-scheme:dark" in TEMPLATE
+    assert '<meta name="color-scheme" content="dark">' in TEMPLATE
+    assert "civicalign.css" not in TEMPLATE, "the shared stylesheet carries its own theme"
 
 
 def test_the_issue_rules_are_published(built):

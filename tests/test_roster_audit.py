@@ -108,9 +108,11 @@ def test_the_warning_appears_wherever_a_senator_position_is_drawn(view):
 
 
 def test_the_list_and_chart_mark_a_caution_in_words_not_only_colour():
-    assert '${cautionOf(s)?` · <b>${cautionOf(s).short}</b>`:""}' in TEMPLATE                 # list
-    assert '${cautionOf(d.s)?`, ${cautionOf(d.s).short}`:""}' in TEMPLATE                      # chart dot's label
-    assert '${cautionOf(d.s)?"cau":""}' in TEMPLATE and ".sd.cau{outline:2px dashed" in TEMPLATE   # a dashed ring, not a colour
+    assert '${cautionOf(s)?`, <b>${cautionOf(s).short}</b>`:""}' in TEMPLATE                  # list and state card
+    assert '${cautionOf(s)?`, ${cautionOf(s).short}`:""}' in TEMPLATE                          # a bubble's label
+    assert '${cautionOf(s)?" is-cau":""}' in TEMPLATE                                          # thermometer and map bubbles
+    assert ".molecule.is-cau:not(.is-on) .molecule__body{outline:2px dashed" in TEMPLATE        # a dashed ring, not a colour
+    assert ".sgrid a.is-cau .ph,.statecard a.is-cau .ph{outline:2px dashed" in TEMPLATE         # and on the list's photo
     assert 'role="note"><span class="sym" aria-hidden="true">${c.sym}</span><span><b>${c.title}</b>' in TEMPLATE
 
 
