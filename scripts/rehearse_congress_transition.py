@@ -23,6 +23,13 @@ example.invalid: they are rehearsal fixtures, not predictions about real people.
   jan3_bogus_committee     a committee lists someone who never sat in this Congress.         stop
   jan3_missing_vote        a continuing senator's vote is missing from a roll call.          stop
   jan3_missing_rollcall    a roll call is missing from the middle of the roll-call file.     stop
+  jan3_photo_outage        January 3 with the photo source down for every new senator, then  continue, then
+                           back the next day.                                                photos arrive
+
+The photo step never touches the network here. In each copy it gets a planned answer for every test senator (the
+download fails, the source has no photo, or a photo arrives), so failed photo downloads are rehearsed on purpose:
+in jan3_changeover every third new senator's download fails. A failed download must not stop the update: the senator
+is listed to retry, shown with initials, and named in the health report.
 
 For the scenarios that continue it also checks the built site: every departed senator is kept with their votes and
 score, new senators are unscored with no caution, every continuing senator's Voteview score is the one from December 31,
@@ -56,7 +63,7 @@ import json
 from civicalign import build_site as BS
 core = BS.assemble()[0]
 print(json.dumps({
-  "senators": {s["id"]: {"seated": s["seated"], "score": (s["position"] or {}).get("v"), "status": (s["position"] or {}).get("s"),
+  "senators": {s["id"]: {"seated": s["seated"], "photo": s["photo"], "score": (s["position"] or {}).get("v"), "status": (s["position"] or {}).get("s"),
                          "votes": s["votes"], "tally": s["tally"], "term_end": s["term_end"], "left_early": s["left_early"]}
                for s in core["senators"]},
   "senate": {k: v.get("v") if isinstance(v, dict) and "v" in v else v for k, v in core["senate"].items()},
@@ -65,6 +72,62 @@ print(json.dumps({
   "record": len(json.dumps(core["record"])),
 }, sort_keys=True))
 """
+
+
+# The photo step in a copy: planned answers instead of the network (rehearsal_photo_plan.json: ids to fail, ids that
+# get a photo; anyone else has none). Saved photos aren't asked for, as in the real step.
+PHOTO_STEP = r"""
+import json, struct, sys
+from pathlib import Path
+from civicalign import photos as PH
+from civicalign.config import DEFAULT
+plan = json.loads(Path("rehearsal_photo_plan.json").read_text()) if Path("rehearsal_photo_plan.json").exists() else {}
+sof = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, 275, 225, 1) + b"\x01\x11\x00"
+JPEG = b"\xff\xd8\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00" + sof + b"\x00" * 4000 + b"\xff\xd9"
+def get(url):
+    pid = url.rsplit("/", 1)[1][:-4]
+    if pid in plan.get("fail", []):
+        raise PH.PhotoError(f"{url}: <urlopen error timed out> (rehearsal)")
+    return JPEG if pid in plan.get("photo", []) else None
+r = PH.update(DEFAULT, get=get)
+bad = PH.verify(DEFAULT)
+print(f"photos: {len(r['saved'])} new, {len(r['unavailable'])} unavailable, retry {r['retry']}, errors {len(r['errors'])}")
+sys.exit(1 if bad else 0)
+"""
+
+
+def photo_plan(root: Path, fail=(), photo=()) -> None:
+    (root / "rehearsal_photo_plan.json").write_text(json.dumps({"fail": sorted(fail), "photo": sorted(photo)}))
+
+
+def photo_record(root: Path) -> dict:
+    m = json.loads((root / "data" / "photos" / "PHOTOS.json").read_text())
+    m.setdefault("retry", {})
+    return m
+
+
+def health_items(root: Path) -> dict:
+    r = run(root, "-c", "import json; from civicalign import health as H; print(json.dumps(H.report()))")
+    return {i["code"]: i for i in json.loads(r.stdout)["items"]} if r.returncode == 0 else {}
+
+
+def photo_checks(root: Path, site: dict, failing: list[str], arrived: list[str] = ()) -> list[str]:
+    """A failed download is listed to retry (not as 'no photo'), shown with initials, and named in the health report."""
+    out, m = [], photo_record(root)
+    for b in failing:
+        if b not in m["retry"] or b in m["unavailable"] or b in m["photos"]:
+            out.append(f"{b}: a failed photo download isn't listed to retry")
+        if site["senators"].get(b, {}).get("photo") is not None:
+            out.append(f"{b}: shown with a photo although the download failed")
+    for b in arrived:
+        if b in m["retry"] or site["senators"].get(b, {}).get("photo") != f"photos/{b}.jpg":
+            out.append(f"{b}: the photo that arrived isn't shown, or the retry wasn't cleared")
+    h = health_items(root).get("photos_retry")
+    if failing and not (h and h["level"] == "warn" and all(m["retry"][b]["name"] in h["text"] for b in failing if b in m["retry"])):
+        out.append(f"the health report doesn't name the failed photo downloads: {h}")
+    if not failing and h:
+        out.append(f"the health report still lists photo retries: {h}")
+    return out
 
 
 # ---- editing a copy's sources ----
@@ -236,7 +299,7 @@ def fingerprint(dest: Path) -> dict:
 def full_run(dest: Path, tests: bool) -> list[str]:
     failed = []
     for step in STEPS:
-        r = run(dest, "-m", *step.split())
+        r = run(dest, "-c", PHOTO_STEP) if step == "civicalign.photos" else run(dest, "-m", *step.split())
         if r.returncode:
             failed.append(f"{step}: " + " | ".join(l for l in (r.stdout + r.stderr).splitlines() if "FAIL" in l or "Error" in l)[:400])
             return failed
@@ -321,6 +384,8 @@ def main() -> int:
     jan3 = fresh_copy(pristine, scratch / "jan3_changeover")
     facts = changeover(jan3)
     record_departures(jan3, facts["vacated"])
+    photo_fail = facts["newcomers"][::3]                                  # every third new senator's photo download fails
+    photo_plan(jan3, fail=photo_fail)
     stamp(jan3, BOUNDARY)
     r = run(jan3, "-m", VERIFY)
     failed = [] if r.returncode == 0 else [l.strip() for l in r.stdout.splitlines() if l.strip().startswith("FAIL")] or ["verify failed"]
@@ -330,10 +395,36 @@ def main() -> int:
     if not failed:
         after = summary(jan3)
         failed += site_checks(before, after, facts)
+        failed += photo_checks(jan3, after, photo_fail)
     (scratch / "jan3_facts.json").write_text(json.dumps(facts, indent=1))
     results.append(("jan3_changeover", not failed, "; ".join(failed) or
                     f"{len(facts['left'])} left at the end of their term, {len(facts['newcomers'])} new with no votes, "
-                    f"{len(facts['vacated'])} vacancies, {len(facts['returning'])} returning; " + " | ".join(check_lines)))
+                    f"{len(facts['vacated'])} vacancies, {len(facts['returning'])} returning, {len(photo_fail)} photo downloads "
+                    f"failed (listed to retry, initials shown, named in the health report); " + " | ".join(check_lines)))
+
+    # The photo source is down for every new senator on January 3 and back the next day.
+    if wanted("jan3_photo_outage"):
+        dest = fresh_copy(pristine, scratch / "jan3_photo_outage")
+        changeover(dest)
+        record_departures(dest, facts["vacated"])
+        photo_plan(dest, fail=facts["newcomers"])
+        stamp(dest, BOUNDARY)
+        r = run(dest, "-m", VERIFY)
+        failed = [] if r.returncode == 0 else [l.strip() for l in r.stdout.splitlines() if l.strip().startswith("FAIL")] or ["verify failed"]
+        failed = failed or full_run(dest, False)
+        since = {}
+        if not failed:
+            failed += photo_checks(dest, summary(dest), facts["newcomers"])
+            since = {b: photo_record(dest)["retry"].get(b, {}).get("since") for b in facts["newcomers"]}
+        if not failed:                                                    # the next day: the source answers again
+            photo_plan(dest, photo=facts["newcomers"])
+            failed += full_run(dest, False)
+            if not failed:
+                failed += photo_checks(dest, summary(dest), [], arrived=facts["newcomers"])
+        results.append(("jan3_photo_outage", not failed, "; ".join(failed) or
+                        f"all {len(facts['newcomers'])} new senators' downloads failed: the update continued, each listed to retry "
+                        f"(since {sorted(set(since.values()))}) with initials and named in the health report; the next run saved "
+                        "every photo and cleared the retries"))
 
     # The same day after Voteview starts the 120th: the site must not change.
     if wanted("jan3_first_120th_rollcalls"):

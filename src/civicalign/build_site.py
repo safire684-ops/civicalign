@@ -500,7 +500,8 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
                                        {"id": L.PARTY_RULE, "label": "Votes where party majorities were opposed", "rule": L.PARTY_TEXT, "limits": []}],
         "dates": data_dates(cfg, drop, d["meta"]), "reconcile": L.reconcile(drop, cfg),
         "record": record_summary(cfg), "health": H.report(cfg),
-        "photos": {"sources": PH.read_manifest(cfg).get("sources", []), "unavailable": sorted(PH.read_manifest(cfg)["unavailable"])},
+        "photos": {"sources": PH.read_manifest(cfg).get("sources", []), "unavailable": sorted(PH.read_manifest(cfg)["unavailable"]),
+                   **({"retry": sorted(PH.read_manifest(cfg)["retry"])} if PH.read_manifest(cfg)["retry"] else {})},
     }
     pics = PH.read_manifest(cfg)["photos"]
     for s in senators:

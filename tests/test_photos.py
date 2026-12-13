@@ -96,7 +96,49 @@ def test_a_network_failure_keeps_what_was_saved(cfg):
     before = (PH.home(cfg) / "X000001.jpg").read_bytes()
     r = PH.update(cfg, {"X000001": "Jan Doe", "X000002": "Sam Roe"}, refresh=("X000001",), get=source({US: PH.PhotoError("down")}))
     assert len(r["errors"]) == 2 and (PH.home(cfg) / "X000001.jpg").read_bytes() == before
-    assert "X000002" not in PH.read_manifest(cfg)["unavailable"], "a source being down isn't evidence of no photo"
+    m = PH.read_manifest(cfg)
+    assert "X000002" not in m["unavailable"], "a source being down isn't evidence of no photo"
+    assert r["retry"] == ["X000002"] and "X000001" not in m["retry"], "only a senator with nothing saved waits to retry"
+
+
+# ---- a download that fails for a senator with no saved photo (e.g. a new senator on January 3) ----
+def test_a_failed_download_is_recorded_for_retry_and_never_stops_the_step(cfg):
+    day1 = PH.datetime(2027, 1, 3, tzinfo=PH.timezone.utc)
+    r = PH.update(cfg, {"X000003": "New Senator"}, get=source({US: PH.PhotoError("timed out")}), now=day1)
+    m = PH.read_manifest(cfg)
+    assert r["retry"] == ["X000003"] and not r["saved"] and not r["unavailable"]
+    assert m["retry"]["X000003"] == {"name": "New Senator", "since": "2027-01-03", "last_tried": "2027-01-03", "error": "timed out"}
+    assert json.loads(PH.manifest_path(cfg).read_text())["retry"], "the failure is written to the photo record"
+    assert PH.verify(cfg) == []
+
+
+def test_a_retry_keeps_its_start_date_and_ends_when_the_photo_arrives(cfg):
+    PH.update(cfg, {"X000003": "New Senator"}, get=source({US: PH.PhotoError("down")}), now=PH.datetime(2027, 1, 3, tzinfo=PH.timezone.utc))
+    PH.update(cfg, {"X000003": "New Senator"}, get=source({US: PH.PhotoError("down")}), now=PH.datetime(2027, 1, 4, tzinfo=PH.timezone.utc))
+    m = PH.read_manifest(cfg)
+    assert (m["retry"]["X000003"]["since"], m["retry"]["X000003"]["last_tried"]) == ("2027-01-03", "2027-01-04")
+    get = source({US: jpeg()})
+    r = PH.update(cfg, {"X000003": "New Senator"}, get=get)
+    m = PH.read_manifest(cfg)
+    assert get.calls and r["saved"] == ["X000003"] and not m["retry"] and "retry" not in json.loads(PH.manifest_path(cfg).read_text())
+
+
+def test_a_retry_becomes_unavailable_only_when_the_sources_answer_that_there_is_no_photo(cfg):
+    PH.update(cfg, {"X000003": "New Senator"}, get=source({US: PH.PhotoError("down")}))
+    PH.update(cfg, {"X000003": "New Senator"}, get=source({}))
+    m = PH.read_manifest(cfg)
+    assert "X000003" in m["unavailable"] and "X000003" not in m["retry"]
+
+
+def test_a_retry_for_someone_no_longer_shown_is_dropped(cfg):
+    PH.update(cfg, {"X000003": "New Senator"}, get=source({US: PH.PhotoError("down")}))
+    PH.update(cfg, {}, get=source({}))
+    assert PH.read_manifest(cfg)["retry"] == {}
+
+
+def test_the_record_keeps_its_usual_shape_when_nothing_is_waiting(cfg):
+    PH.update(cfg, {"X000001": "Jan Doe"}, get=source({US: jpeg()}))
+    assert set(json.loads(PH.manifest_path(cfg).read_text())) == {"photos", "unavailable", "sources"}
 
 
 def test_a_changed_file_is_refused(cfg):
@@ -128,9 +170,9 @@ def test_every_senator_has_a_photo_or_is_listed_as_unavailable(built):
         if s["photo"]:
             assert s["photo"] == f"photos/{s['id']}.jpg" and pages[s["photo"]] == (PH.home(DEFAULT) / f"{s['id']}.jpg").read_bytes()
         else:
-            assert s["id"] in m["unavailable"], s["name"]
+            assert s["id"] in m["unavailable"] or s["id"] in m["retry"], s["name"]
     for s in core["senators"]:
-        if not s["photo"]:            # a new senator's official photo can take weeks to appear; it must have been looked for
+        if not s["photo"] and s["id"] not in m["retry"]:  # a new senator's official photo can take weeks to appear; it must have been looked for
             assert [t["url"].split("/")[2] for t in m["unavailable"][s["id"]]["tried"]] == ["unitedstates.github.io", "bioguide.congress.gov"] or \
                 s["id"] in PH.DIRECTORY_FIRST, s["name"]
 
@@ -166,3 +208,34 @@ def test_photos_appear_in_search_profiles_committees_and_the_senate_view():
 
 def test_photos_are_attributed():
     assert "D.photos.sources" in TEMPLATE and "public domain" in TEMPLATE
+
+
+def test_a_senator_waiting_to_retry_shows_initials_and_passes_the_recount(built):
+    """The site and the independent recount both accept a senator whose download failed: no photo, initials, listed."""
+    core, pages = built
+    sid = next(s["id"] for s in core["senators"] if s["photo"])
+    core2, pages2 = copy.deepcopy(core), dict(pages)
+    for s in core2["senators"]:
+        if s["id"] == sid:
+            s["photo"] = None
+    folder = PH.home(DEFAULT)
+    raw = PH.manifest_path(DEFAULT).read_bytes()
+    real = json.loads(raw)
+    rec = copy.deepcopy(real)
+    rec["photos"].pop(sid)
+    rec.setdefault("retry", {})[sid] = {"name": "x", "since": "2027-01-03", "last_tried": "2027-01-03", "error": "timed out"}  # others may be waiting too
+    pages2.pop(f"photos/{sid}.jpg")
+    try:
+        PH.manifest_path(DEFAULT).write_text(json.dumps(rec))
+        assert not failed(S.site_photo_checks(DEFAULT, core2, pages2), "Site: every senator photo")
+        rec["retry"].pop(sid)
+        PH.manifest_path(DEFAULT).write_text(json.dumps(rec))
+        assert failed(S.site_photo_checks(DEFAULT, core2, pages2), "Site: every senator photo"), "unlisted, it must still fail"
+    finally:
+        PH.manifest_path(DEFAULT).write_bytes(raw)
+    assert PH.manifest_path(DEFAULT).read_bytes() == raw and folder.exists()
+
+
+def test_the_about_page_names_a_senator_waiting_to_retry():
+    assert "couldn't be downloaded on the last update, so initials are shown until the next update tries again" in TEMPLATE
+    assert "(D.photos.retry||[])" in TEMPLATE

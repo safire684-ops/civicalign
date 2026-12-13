@@ -54,6 +54,16 @@ January 3 and stopped the update. The accepted roster (`data/legislative/roster_
 and committed only when the whole run passes) now keeps each departed senator's id, so their past votes stay matched
 exactly. It needs at least one accepted daily run before January 3 to record the ids.
 
+### New senators' photos
+
+About 18 new senators arrive on January 3, and each needs an official photo downloaded. Before this change, a brief
+network error during that download left a new senator neither photographed nor listed as having no photo, so the photo
+test and the supervisor stopped the whole update (the rehearsal hit this with 2 of 17 test senators). Now a senator
+with no saved photo whose download fails is listed under `retry` in `data/photos/PHOTOS.json`, with the error and the
+date it started. The site shows their initials, the About page says the photo couldn't be downloaded on the last
+update, the health report names them, and every run asks again until the photo arrives. Senators who already have a
+photo keep it. "No official photo" still means only that the sources answered and have none.
+
 **Watch during the first week:**
 - The [data alert issue](https://github.com/safire684-ops/civicalign/issues?q=%22CivicAlign+data+alert%22) and each daily run's "Data checks" summary.
 - New senators, vacancies and senators awaiting a score are listed in the snapshot check's output.
@@ -115,14 +125,14 @@ visitors reach the 119th once the site shows the 120th:
 
 ## Rehearsing again
 
-`scripts/rehearse_congress_transition.py` runs nine scenarios, each on its own scratch copy of the working tree and its
+`scripts/rehearse_congress_transition.py` runs ten scenarios, each on its own scratch copy of the working tree and its
 verified snapshot. Nothing is published. Each scenario states in advance whether the update must continue or stop, and
 which check must stop it:
 
 | Scenario | Expected |
 |---|---|
 | December 31, nothing changes | continues |
-| January 3, before 120th data exists: terms end and senators are replaced by new ones with no votes, the rest start new terms, a special-election seat changes hands, two vacancies with confirmed departures, committee lists still naming departed senators | continues; departed senators keep their votes and scores; new senators unscored; continuing senators' scores unchanged |
+| January 3, before 120th data exists: terms end and senators are replaced by new ones with no votes, the rest start new terms, a special-election seat changes hands, two vacancies with confirmed departures, committee lists still naming departed senators, and every third new senator's photo download fails | continues; departed senators keep their votes and scores; new senators unscored; continuing senators' scores unchanged; failed photo downloads listed to retry, shown with initials and named in the health report |
 | Days later, Voteview adds 120th-Congress rows | continues; every position, average and median unchanged |
 | Two seats empty with no official record of the departures | stops |
 | A continuing senator vanishes from the roster | stops |
@@ -130,6 +140,10 @@ which check must stop it:
 | A committee lists someone who never sat in this Congress | stops |
 | A senator's vote is missing from a roll call | stops |
 | A roll call is missing from the roll-call file | stops |
+| January 3 with the photo source down for every new senator, back the next day | continues; all listed to retry with initials; the next run saves every photo and clears the retries |
+
+The photo step in the rehearsal never uses the network: each copy gets planned answers (download fails, no photo, or a
+photo arrives), so photo failures are tested on purpose rather than by chance.
 
 Run it with fresh data shortly before January 3 (it takes about 15 minutes with the test suite):
 
