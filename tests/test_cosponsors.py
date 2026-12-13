@@ -2,9 +2,10 @@
 
 Cosponsors come straight from the official bill-status record (GovInfo BILLSTATUS), which the site already reads for
 each bill's sponsor: name, party and state as printed there, the sign-on date, whether they were an original
-cosponsor, and the date they withdrew. "Bipartisan support" is the owner's definition (December 2026): at least one
-current (not withdrawn) cosponsor from a different party than the sponsor, each bill counted once; independents count
-as their own party, with a caucus grouping as a secondary view.
+cosponsor, and the date they withdrew. Support labels are the owner's definitions (December 2026), counting the sponsor and the current (not withdrawn)
+cosponsors: Bipartisan support (both Democrats and Republicans), Cross-party support (more than one party affiliation,
+but not both Democrats and Republicans, e.g. an Independent), Single-party support (one affiliation). Independents count
+as their own affiliation, with a caucus grouping as a secondary view.
 """
 import json
 import re
@@ -79,7 +80,7 @@ def page(body: str):
     safe = re.search(r"const safe=.*?;\n", SCRIPT)
     fmt = re.search(r"const fmtDate=.*?;\n", SCRIPT).group(0)
     code = esc + (safe.group(0) if safe else "const safe=u=>u;\n") + fmt + "const ext=(u,t)=>`<a href=\"${u}\">${t}</a>`;const NA=\"Not available\";const PARTY_ORDER={D:0,I:1,R:2};\n" \
-        + 'const SEN={S1:{caucus:"Democrat"},K1:{caucus:"Democrat"},D1:{caucus:"Democrat"}};\n' + block + "\n" + body
+        + 'const SEN={S1:{caucus:"Democrat"},K1:{caucus:"Democrat"},D1:{caucus:"Democrat"},D9:{caucus:"Democrat"},D3:{caucus:"Democrat"},R1:{caucus:"Republican"},R4:{caucus:"Republican"},X1:{}};\n' + block + "\n" + body
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "t.js"
         f.write_text(code)
@@ -93,30 +94,61 @@ def rec(sponsor, cos):
 
 
 @pytest.mark.skipif(NODE is None, reason="Node runs the page's own code")
-def test_bipartisan_follows_the_approved_definition():
+def test_support_labels_follow_the_approved_definitions():
     cases = {
-        "cross": rec(("R1", "R"), [("D1", "D", True, None), ("R2", "R", False, None)]),
-        "same": rec(("R1", "R"), [("R2", "R", True, None)]),
-        "withdrawn_only": rec(("R1", "R"), [("R2", "R", True, None), ("D2", "D", True, "2025-02-01")]),
-        "independent": rec(("D9", "D"), [("D3", "D", True, None), ("S1", "I", False, None)]),
+        "dem_and_rep": rec(("R1", "R"), [("D1", "D", True, None), ("R2", "R", False, None)]),
+        "rep_only": rec(("R1", "R"), [("R2", "R", True, None)]),
+        "withdrawn_dem": rec(("R1", "R"), [("R2", "R", True, None), ("D2", "D", True, "2025-02-01")]),
+        "dem_and_independent": rec(("D9", "D"), [("D3", "D", True, None), ("S1", "I", False, None)]),
+        "independent_sponsor": rec(("S1", "I"), [("D3", "D", True, None)]),
+        "all_three": rec(("D9", "D"), [("S1", "I", True, None), ("R4", "R", True, None)]),
+        "rep_and_unknown_independent": rec(("R1", "R"), [("X1", "I", True, None)]),
         "none": rec(("R1", "R"), []),
     }
     out = page(f"const C={json.dumps(cases)};console.log(JSON.stringify(Object.fromEntries(Object.entries(C).map(([k,d])=>"
-               "[k,{s:(({bipartisan,original,by,cby,cross,crossCaucus,cur,withdrawn})=>({bipartisan,original,by,cby,cross:cross.length,"
-               "crossCaucus:crossCaucus.length,cur:cur.length,withdrawn:withdrawn.length}))(cosponsorStats(d)),full:cosponsorBlock(d,true,'x'),"
-               "brief:cosponsorBlock(d,false,'x')}]))))")
-    assert out["cross"]["s"] == {"bipartisan": True, "original": 1, "by": {"D": 1, "R": 1}, "cby": {"D": 1, "R": 1}, "cross": 1, "crossCaucus": 1, "cur": 2, "withdrawn": 0}
-    assert "Bipartisan support" in out["cross"]["full"] and "1 of the 2 current cosponsors is from a different party" in out["cross"]["full"]
-    assert out["same"]["s"]["bipartisan"] is False and "Single-party support" in out["same"]["full"]
-    w = out["withdrawn_only"]
-    assert w["s"]["bipartisan"] is False and w["s"]["cur"] == 1 and w["s"]["withdrawn"] == 1, "a withdrawn cosponsor never counts"
+               "[k,{s:(({support,original,by,cby,cur,withdrawn,oneCaucus})=>({support,original,by,cby,oneCaucus,cur:cur.length,"
+               "withdrawn:withdrawn.length}))(cosponsorStats(d)),full:cosponsorBlock(d,true,'x'),brief:cosponsorBlock(d,false,'x')}]))))")
+    s = {k: v["s"]["support"] for k, v in out.items()}
+    assert s == {"dem_and_rep": "bipartisan", "rep_only": "single", "withdrawn_dem": "single", "dem_and_independent": "cross",
+                 "independent_sponsor": "cross", "all_three": "bipartisan", "rep_and_unknown_independent": "cross", "none": None}
+    b = out["dem_and_rep"]
+    assert b["s"]["by"] == {"D": 1, "R": 1} and b["s"]["original"] == 1
+    assert '<span class="chip bip">Bipartisan support</span>' in b["full"] and "Democrats and Republicans both support it." in b["full"]
+    assert "Sponsor: Republican. Current cosponsors: 1 Democrat, 1 Republican." in b["full"]
+    r = out["rep_only"]["full"]
+    assert "Single-party support" in r and "the sponsor and every current cosponsor are Republicans" in r
+    w = out["withdrawn_dem"]
+    assert w["s"]["cur"] == 1 and w["s"]["withdrawn"] == 1, "a withdrawn cosponsor never counts"
     assert "1 more cosponsor withdrew and isn't counted: N D2 (D-XX, withdrew Feb 1, 2025)" in w["full"]
-    i = out["independent"]
-    assert i["s"]["bipartisan"] is True and i["s"]["crossCaucus"] == 0, "independents count as their own party"
-    assert i["s"]["cby"] == {"D": 2}, "the caucus view groups the independent with the Democrats"
-    assert "every cosponsor is in the sponsor's caucus" in i["full"] and "Grouped by caucus" in i["full"]
-    assert "No cosponsors" in out["none"]["full"] and "cobar" not in out["none"]["full"]
-    assert "See every cosponsor by name" in out["cross"]["brief"] and "colist" not in out["cross"]["brief"]
+    i = out["dem_and_independent"]
+    assert '<span class="chip cross">Cross-party support</span>' in i["full"] and "Bipartisan" not in i["full"].split("Support labels")[0], \
+        "an independent with Democrats is never called bipartisan"
+    assert "but not both Democrats and Republicans" in i["full"]
+    assert i["s"]["cby"] == {"D": 2} and i["s"]["oneCaucus"] == "D", "the caucus view groups the independent with the Democrats"
+    assert "everyone involved is in the Democratic caucus" in i["full"] and "Grouped by caucus (independent" in i["full"]
+    assert out["independent_sponsor"]["s"]["oneCaucus"] == "D"
+    assert out["rep_and_unknown_independent"]["s"]["oneCaucus"] is None, "no caucus claim without a caucus on record"
+    assert "everyone involved" not in out["rep_and_unknown_independent"]["full"]
+    assert "Bipartisan support" in out["all_three"]["full"]
+    assert "No cosponsors" in out["none"]["full"] and "cobar" not in out["none"]["full"] and "support</span>" not in out["none"]["full"]
+    assert "See every cosponsor by name" in b["brief"] and "colist" not in b["brief"] and "Bipartisan support" in b["brief"]
+    for k in ("Bipartisan support</b>: both Democrats and Republicans", "Cross-party support</b>: more than one party affiliation",
+              "Single-party support</b>: one party affiliation only", "Independents always count as their own affiliation"):
+        assert k in b["full"]
+
+
+def test_support_labels_across_the_published_bills(details):
+    """The page's rule recomputed in Python on every bill page: the counts quoted in the pull request."""
+    labels = {}
+    for bid, d in details.items():
+        cur = [c for c in (d or {}).get("cosponsors", []) if not c["withdrawn"]]
+        if not d or not cur:
+            continue
+        ps = {d["sponsor"]["party"]} | {c["party"] for c in cur}
+        labels[bid] = "bipartisan" if {"D", "R"} <= ps else "cross" if len(ps) > 1 else "single"
+    cross = sorted(b for b, l in labels.items() if l == "cross")
+    assert all(b.startswith("sjres") for b in cross)
+    assert all({c["party"] for c in details[b]["cosponsors"] if not c["withdrawn"]} | {details[b]["sponsor"]["party"]} in ({"D", "I"}, {"R", "I"}) for b in cross)
 
 
 @pytest.mark.skipif(NODE is None, reason="Node runs the page's own code")

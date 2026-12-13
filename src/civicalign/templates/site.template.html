@@ -128,18 +128,19 @@ table.n{border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}table.n th,t
 .tip{position:absolute;background:var(--navy);color:#fff;font-size:12.5px;border-radius:7px;padding:4px 9px;transform:translate(-50%,-100%);white-space:nowrap;z-index:6;pointer-events:none}.tip:after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-4px;width:8px;height:8px;background:var(--navy);transform:rotate(45deg)}
 .axis{display:grid;grid-template-columns:110px minmax(0,1fr)}.axis .tk{position:relative;height:30px}.axis .tk span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap;top:6px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:12px 0}.stat div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.stat b{display:block;font:700 28px var(--serif);color:var(--navy)}.stat span{font-size:13px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}.bar i{display:block;height:10px;border-radius:99px;background:var(--navy);min-width:2px}.bar .tr{background:var(--soft);border-radius:99px}.bar .r{text-align:right;font-weight:600;color:var(--navy)}
 .cobar{display:flex;gap:2px;height:14px;border-radius:99px;overflow:hidden;background:var(--soft);max-width:560px;margin:8px 0 6px}
 .cobar span{display:block;background:var(--pc);min-width:4px}
 .colegend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px;margin:0 0 6px;color:var(--ink)}
 .colegend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--pc);margin-right:6px;vertical-align:-1px}
 .colegend b{color:var(--navy)}
 .chip.bip{background:var(--soft);color:var(--navy);border:1px solid var(--line)}
+.chip.cross{background:#fff;color:var(--navy);border:1px dashed var(--muted)}
 .colist{list-style:none;padding:0;margin:6px 0 10px;columns:2 260px;column-gap:28px;font-size:14px}
 .colist li{break-inside:avoid;padding:3px 0;border-bottom:1px solid var(--soft)}
 .colist .when{color:var(--muted);font-size:12.5px}
 .cogroup{font-weight:700;color:var(--navy);font-size:13px;margin:10px 0 0;display:flex;align-items:center;gap:6px}
 .cogroup i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--pc)}
-.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}.bar i{display:block;height:10px;border-radius:99px;background:var(--navy);min-width:2px}.bar .tr{background:var(--soft);border-radius:99px}.bar .r{text-align:right;font-weight:600;color:var(--navy)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.sgrid a{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:10px;color:var(--ink)}.sgrid a:hover{background:var(--soft);text-decoration:none}.sgrid small{display:block;color:var(--muted)}
 /* voter navigation */
 .ctl .reset{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-weight:600;color:var(--navy);cursor:pointer}.ctl .reset:hover{background:var(--soft)}
@@ -410,16 +411,23 @@ const BTABS=[["overview","Overview"],["votes","Voting Record"],["explain","Expla
 const KIND={s:"Senate bill",hr:"House bill",sjres:"Senate joint resolution",hjres:"House joint resolution",sres:"Senate resolution",sconres:"Senate concurrent resolution",hconres:"House concurrent resolution"};
 /* cosponsors:start */
 // Cosponsors, as the official bill record lists them (party and state as printed there). Current = not withdrawn.
-// Bipartisan (owner's definition, Dec 2026): at least one current cosponsor from a different party than the sponsor;
-// independents count as their own party. The caucus view groups an independent senator with the party they caucus with.
+// Support labels (owner's definitions, Dec 2026) count the sponsor and the current cosponsors, by party as listed:
+//   Bipartisan support    both Democrats and Republicans are represented
+//   Cross-party support   more than one party affiliation, but not both Democrats and Republicans (e.g. an Independent)
+//   Single-party support  one party affiliation only
+// Independents always count as their own affiliation; the caucus view (secondary) groups them with the party they caucus with.
 const PWORD={D:["Democrat","Democrats"],R:["Republican","Republicans"],I:["Independent","Independents"]},CAUCUS_OF={Democrat:"D",Republican:"R"};
 const pcount=(n,p)=>`${n} ${(PWORD[p]||[p||"no party listed",p||"no party listed"])[n==1?0:1]}`;
 const cauOf=x=>x.party=="I"&&SEN[x.id]&&CAUCUS_OF[SEN[x.id].caucus]||x.party;
 const partyKeys=by=>Object.keys(by).sort((a,b)=>(PARTY_ORDER[a]??9)-(PARTY_ORDER[b]??9)||a.localeCompare(b));
 function cosponsorStats(d){const sp=d&&d.sponsor,all=(d&&d.cosponsors)||[],cur=all.filter(c=>!c.withdrawn),by={},cby={};
   cur.forEach(c=>{by[c.party]=(by[c.party]||0)+1;const k=cauOf(c);cby[k]=(cby[k]||0)+1});
-  const cross=sp?cur.filter(c=>c.party!==sp.party):[],crossCaucus=sp?cur.filter(c=>cauOf(c)!==cauOf(sp)):[];
-  return{sp,cur,withdrawn:all.filter(c=>c.withdrawn),by,cby,cross,crossCaucus,original:cur.filter(c=>c.original).length,bipartisan:!!(sp&&cross.length)}}
+  const parties=[...new Set([...(sp?[sp.party]:[]),...cur.map(c=>c.party)])],caucuses=[...new Set([...(sp?[cauOf(sp)]:[]),...cur.map(cauOf)])];
+  const support=!sp||!cur.length?null:parties.includes("D")&&parties.includes("R")?"bipartisan":parties.length>1?"cross":"single";
+  return{sp,cur,withdrawn:all.filter(c=>c.withdrawn),by,cby,parties,support,original:cur.filter(c=>c.original).length,
+    oneCaucus:support=="cross"&&caucuses.length==1&&(caucuses[0]=="D"||caucuses[0]=="R")?caucuses[0]:null}}
+const PR_CAUCUS_WORD={D:"Democratic",R:"Republican"};
+const SUPPORT={bipartisan:["bip","Bipartisan support"],cross:["cross","Cross-party support"],single:["","Single-party support"]};
 function partyBar(by,total,what){const ks=partyKeys(by);
   return`<div class="cobar" role="img" aria-label="${esc(`${total} ${what}: ${ks.map(k=>pcount(by[k],k)).join(", ")}`)}">${ks.map(k=>`<span class="${esc(k)}" style="flex:${by[k]}"></span>`).join("")}</div>
   <div class="colegend">${ks.map(k=>`<span class="${esc(k)}"><i></i><b>${by[k]}</b> ${esc((PWORD[k]||[k,k])[by[k]==1?0:1])} <span class="muted">(${Math.round(100*by[k]/total)}%)</span></span>`).join("")}</div>`}
@@ -427,16 +435,19 @@ function cosponsorBlock(d,full,billId){if(!d)return`<p class="muted" style="marg
   const S=cosponsorStats(d),n=S.cur.length,sp=S.sp,spWord=sp?(PWORD[sp.party]||[sp.party_name||sp.party])[0]:"";
   const wd=S.withdrawn.length?`<p class="small muted" style="margin:4px 0 0">${S.withdrawn.length} more ${S.withdrawn.length==1?"cosponsor":"cosponsors"} withdrew and ${S.withdrawn.length==1?"isn't":"aren't"} counted${full?`: ${S.withdrawn.map(c=>`${esc(c.name)} (${esc(c.party)}-${esc(c.state)}, withdrew ${fmtDate(c.withdrawn)})`).join("; ")}`:""}.</p>`:"";
   if(!n)return`<p style="margin:0"><span class="chip">No cosponsors</span> <span class="small muted">The official bill record lists no current cosponsors.</span></p>${wd}`;
-  const label=sp?(S.bipartisan?`<span class="chip bip">Bipartisan support</span>`:`<span class="chip">Single-party support</span>`):"";
-  const why=sp?(S.bipartisan?`${S.cross.length==n?(n==1?"The current cosponsor is":`All ${n} current cosponsors are`):`${S.cross.length} of the ${n} current cosponsors ${S.cross.length==1?"is":"are"}`} from a different party than the sponsor (${esc(spWord)}).`
-    :`Every current cosponsor is from the sponsor's party (${esc(spWord)}).`):"The official record doesn't name a sponsor, so party support isn't compared.";
-  const caucusNote=sp&&S.bipartisan&&!S.crossCaucus.length?` Grouped by caucus instead, every cosponsor is in the sponsor's caucus: the only other party is independent senators who caucus with the ${esc((PWORD[cauOf(sp)]||[cauOf(sp)])[0])}s.`:"";
+  const label=S.support?`<span class="chip ${SUPPORT[S.support][0]}">${SUPPORT[S.support][1]}</span>`:"";
+  const who=`Sponsor: ${esc(spWord)}. Current cosponsors: ${partyKeys(S.by).map(k=>esc(pcount(S.by[k],k))).join(", ")}.`;
+  const why=!sp?"The official record doesn't name a sponsor, so party support isn't compared."
+    :S.support=="bipartisan"?`Democrats and Republicans both support it. ${who}`
+    :S.support=="cross"?`More than one party affiliation supports it, but not both Democrats and Republicans. ${who}`
+    :`One party affiliation only: the sponsor and every current cosponsor are ${esc((PWORD[sp.party]||[sp.party,sp.party])[1])}. ${who}`;
+  const caucusNote=S.oneCaucus?` Grouped by caucus, everyone involved is in the ${esc(PR_CAUCUS_WORD[S.oneCaucus])} caucus: ${(S.by.I||0)+(sp.party=="I"?1:0)==1?"the independent senator here caucuses":"the independent senators here caucus"} with the ${esc(PWORD[S.oneCaucus][1])}.`:"";
   const head=`<p style="margin:0">${label} <b>${n} current ${n==1?"cosponsor":"cosponsors"}</b> <span class="small muted">· ${S.original} original (signed on when it was introduced), ${n-S.original} joined later</span></p>${partyBar(S.by,n,"current cosponsors")}<p class="small" style="margin:0">${why}${caucusNote}</p>${wd}`;
   if(!full)return head+`<p class="small" style="margin:6px 0 0"><a href="#/bills/${esc(billId)}">See every cosponsor by name on the full bill page →</a></p>`;
   const caucus=partyKeys(S.cby).length!=partyKeys(S.by).length||partyKeys(S.cby).some(k=>S.cby[k]!=S.by[k])?`<details class="plain"><summary>Grouped by caucus (independent senators counted with the party they caucus with)</summary>${partyBar(S.cby,n,"current cosponsors by caucus")}</details>`:"";
   const groups=partyKeys(S.by).map(k=>`<div class="cogroup ${esc(k)}"><i></i>${esc(pcount(S.by[k],k))}</div><ul class="colist">${S.cur.filter(c=>c.party==k).sort((a,b)=>a.name.split(" ").pop().localeCompare(b.name.split(" ").pop())).map(c=>`<li>${SEN[c.id]?`<a href="#/senators/${esc(c.id)}">${esc(c.name)}</a>`:esc(c.name)} <span class="muted">(${esc(c.party)}-${esc(c.state)})</span> <span class="when">${c.original?"original":`joined ${fmtDate(c.date)}`}</span></li>`).join("")}</ul>`).join("");
   return head+caucus+`<details class="plain"><summary>${n==1?"The current cosponsor by name":n==2?"Both current cosponsors by name":`All ${n} current cosponsors by name`}</summary>${groups}</details>
-  <p class="small muted" style="margin:6px 0 0">Party and state as listed in the official bill record${d.source?` (${ext(d.source,"GovInfo bill status")})`:""}. "Bipartisan support" means at least one current (not withdrawn) cosponsor is from a different party than the sponsor; independents count as their own party.</p>`}
+  <p class="small muted" style="margin:6px 0 0">Party and state as listed in the official bill record${d.source?` (${ext(d.source,"GovInfo bill status")})`:""}. Support labels count the sponsor and current (not withdrawn) cosponsors. <b>Bipartisan support</b>: both Democrats and Republicans. <b>Cross-party support</b>: more than one party affiliation, but not both Democrats and Republicans (for example, Democrats and an Independent). <b>Single-party support</b>: one party affiliation only. Independents always count as their own affiliation.</p>`}
 /* cosponsors:end */
 function sponsorLine(d){const p=d&&d.sponsor;if(!p)return`${NA}: the official record doesn't name a sponsor here.`;const who=SEN[p.id]?`<a href="#/senators/${esc(p.id)}">${esc(p.name)}</a>`:esc(p.name);
   return`${who}, ${esc(p.party_name||NA)}${p.state?` (${esc(p.party)}-${esc(p.state)})`:""}. <span class="small muted">Party as listed in the official bill record.</span>`}
