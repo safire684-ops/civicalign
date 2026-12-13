@@ -95,6 +95,8 @@ What Claude is shown for each claim (numbered sources S1, S2, ...):
   it stood before this Congress;
 - the bill's own section that the fact names, with its amendment text;
 - each law that section changes, as it stood before this Congress, around the words the bill strikes;
+- each U.S. Code section cited in or next to the quoted words that the bill only refers to, without changing it
+  (for example the law that defines who an exception covers), as it stood before this Congress;
 - for Federal Register documents and public laws, the document's opening (title, agency, dates).
 
 How a verdict is decided:
@@ -108,6 +110,11 @@ How a verdict is decided:
   problems explains their significance.
 - This program checks each quote really is in that source. If not, or if a problem's significance isn't given,
   that statement counts as "not in the sources".
+- **Qualifying words:** this program looks in the cited text around the quoted words, within the same section, for
+  words that limit a rule: "except as provided", "unless", "subject to", "only if", "provided that", "to the extent".
+  If the claim doesn't use the same kind of word, Claude must say for each one whether the claim reflects it (copying
+  the claim's own words, which are checked), leaves it out (a material or minor omission, with its significance), or
+  why it doesn't apply to this claim. A qualifier left unanswered keeps the claim from being Verified.
 
 The owner's rules (2026-12-12):
 - **Background explanations** the claim's sources don't settle are checked against official definitions: a U.S. Code
@@ -122,13 +129,21 @@ The owner's rules (2026-12-12):
 - **Courts:** a statement whose truth depends on judicial review, constitutionality or a court ruling needs judicial
   evidence. This checker can't search court decisions yet, so such statements are Unable to Verify and listed
   separately.
-- Same-page facts: an omission that another fact on the same bill page states doesn't lower the verdict, if the
-  words Claude copies from that fact really are in it. Contradictions are always judged on the fact alone.
+- Same-page facts: an omission that another fact on the same bill page states in full doesn't lower the verdict,
+  if the words Claude copies from that fact really are in it. A fact that states only part of it (one of two
+  exceptions, say) doesn't cover it. Contradictions are always judged on the fact alone.
+- **Short definitions** (owner's rule, 2026-12-12): for each omission Claude says whether what is left out is a
+  necessary condition (the statement misleads without it) or optional background. An accurate, concise
+  plain-language definition that leaves out only optional background (dates, history, full legal scope the claim
+  doesn't depend on) is supported, not an omission; any other statement missing only optional background is at most
+  a Minor Omission. An exception or condition the bill or law itself attaches to a rule is always a necessary
+  condition. The definition check is shown the claim, and judges a definition by whether a reader would
+  misunderstand that claim without the missing part.
 
 | Verdict | Meaning |
 |---|---|
 | **Potentially Incorrect** | A factual contradiction: the sources say otherwise, the claim overstates them, or credits the wrong body. |
-| **Material Omission** | It leaves out a condition that significantly changes the claim's meaning. |
+| **Material Omission** | It leaves out a necessary condition, limit or exception: without it a reader would be misled about what the bill does, who or what is covered, when, or the effect. |
 | **Outdated** | It was true when the bill was considered, but the sources show it no longer is (for example the bill became law). |
 | **Unable to Verify** | The sources don't give enough evidence for some statement (unsupported, not shown false). |
 | **Minor Omission** | It leaves out only a narrow exception that doesn't substantially change the overall meaning. |
