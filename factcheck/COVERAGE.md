@@ -50,5 +50,11 @@ version 1 first.
   the checker reports the difference and doesn't decide which is right.
 - **The AI review needs the owner's computer to be on and signed in to Claude Code.** Until it runs, every
   report lists the claims still waiting.
+- **Laws a bill refers to are fetched only when cited by U.S. Code number** next to the quoted words (for example
+  "(52 U.S.C. 20102(b)(2)(B)(ii))"). A law named only by its title, a Statutes at Large page or an uncodified note
+  isn't fetched yet, and only the two nearest such citations are fetched per claim.
+- **Qualifying words are found by fixed phrases** ("except as provided", "unless", "subject to", "only if", "provided
+  that", "to the extent") near the quoted words. A limit worded another way (for example "does not apply to") still
+  depends on the AI noticing it.
 - **Research estimates** (the voting scale itself, survey-based state estimates) can be recomputed from their
   published data. They can't be proven "true".

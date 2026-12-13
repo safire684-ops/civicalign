@@ -7,12 +7,17 @@ A claim about what a bill changes needs more than the passage it quotes. This ga
   S2  the bill's own section the fact names (for example "Sec. 3"): the amendment text itself;
   S3+ each law that section amends, as it stood before this Congress, around the words the bill strikes;
   each such law as it stands today (the most recent U.S. Code edition), to show later amendments and expirations;
+  each U.S. Code section cited next to the quoted words that the bill does NOT change (for example a right a bill's
+  exception points to), as it stood before this Congress: the claim may describe it, so its own words are needed;
   the whole bill when it's short, and the opening of any Federal Register rule a resolution names;
   the bill's official status (its actions and any public law it became), to tell "at the time" from "today";
   more passages of a long cited document, where it mentions names and numbers the claim uses;
   and the opening of the cited document (its title, agency and dates) when the excerpt doesn't already start there.
 Each source has a role: "bill" (the bill's own text), "before" (a law or rule as it stood before the bill), "cited",
-"current", "status", "rule", "opening" or "definition".
+"current", "status", "rule", "opening", "referenced" (a law the bill only refers to) or "definition".
+
+Separately, qualifiers() lists qualifying words next to the quoted words ("Except as provided in this title",
+"unless", "subject to", "only if" ...) that the claim doesn't reflect, so the AI has to say what each one does.
 
 Everything is fetched from GovInfo by this program. The AI gets nothing else and may use nothing else. Definitions
 of background terms (see definitions()) come from U.S. Code sections or government (.gov) web pages.
@@ -37,7 +42,11 @@ CURRENT_AROUND = 2000    # characters either side of the changed words in today'
 PASSAGE_AROUND = 1200    # characters either side of a name or number the claim uses, in a long document
 STATUS_CAP = 4000        # characters of a bill's official actions
 DEFINITION_AROUND = 1500 # characters either side of a term in a definition source
-EXISTING_ROLES = ("before", "cited", "rule", "opening")   # where a "without the bill" statement's existing law or rule can come from
+REFERENCED_WHOLE = 6000  # a referenced law this short is shown whole
+REFERENCED_AROUND = 2500 # otherwise, this many characters from the subsection the bill points to
+REF_BEFORE, REF_AFTER = 300, 400   # where a referenced law's citation may sit, around the quoted words
+QUAL_BEFORE, QUAL_AFTER = 700, 250  # where qualifying words may sit, around the quoted words (within one section)
+EXISTING_ROLES = ("before", "cited", "rule", "opening", "referenced")   # where a "without the bill" statement's existing law or rule can come from
 _FR_CITE = re.compile(r"(\d+)\s+Fed\.\s+Reg\.\s+(\d+)")
 _INSERTED = re.compile(r'inserting\s+"([^"]{3,300})"')
 _NAMES = re.compile(r"\b(?:[A-Z][A-Za-z.&'-]+(?:\s+(?:of|for|and|the|on|to)\s+|\s+)){1,6}[A-Z][A-Za-z.&'-]+|\$[\d,.]+(?:\s+(?:million|billion|trillion))?|\b\d+(?:\.\d+)?\s*(?:percent|%)")
@@ -90,6 +99,73 @@ def amended_laws(section: str, irc_default: bool = False, limit: int = 3, near: 
             seen.add(law)
             out.append((law[0], law[1], segment[at]))
     return out[:limit]
+
+
+_USC_CITE = re.compile(r"\b(\d+)\s+U\.\s?S\.\s?C\.\s+(?:§+\s*)?" + _SEC_NO + r"((?:\([A-Za-z0-9]+\))*)(?![\w-])(?!\s+note)")   # never a cut-off number ("1541 note" isn't "154")
+
+
+def referenced_laws(text: str, start: int, end: int, exclude=(), limit: int = 2) -> list[tuple[str, str, str]]:
+    """U.S. Code sections cited in or next to the quoted words (text[start:end]) that aren't in `exclude` (the laws
+    the bill amends, and the cited source itself): [(title, section, subsection path such as "(b)(2)(B)(ii)")].
+    Citations inside the quote come first, then the nearest. "... note" citations (uncodified notes) are left out."""
+    lo, hi = max(0, start - REF_BEFORE), min(len(text), end + REF_AFTER)
+    found = []
+    for m in _USC_CITE.finditer(text, lo, hi):
+        inside = start <= m.start() < end
+        found.append((not inside, abs(m.start() - start) if m.start() < start else max(0, m.start() - end), (m.group(1), m.group(2)), m.group(3)))
+    out, seen = [], set(exclude)
+    for _, _, law, path in sorted(found):
+        if law not in seen:
+            seen.add(law)
+            out.append((law[0], law[1], path))
+    return out[:limit]
+
+
+def subsection_excerpt(law: Text, path: str) -> str:
+    """The part of a U.S. Code section a citation points to: the whole section when short, else from the deepest
+    subsection marker found in order (for "(b)(2)(B)(ii)": "(b)", then "(2)" after it, ...), skipping markers that
+    are only cross-references ("subsection (b)")."""
+    if len(law.plain) <= REFERENCED_WHOLE:
+        return law.plain
+    at = 0
+    for mark in re.findall(r"\([A-Za-z0-9]+\)", path or ""):
+        m = re.compile(r"(?<!section )(?<!paragraph )(?<!clause )" + re.escape(mark) + r"\s").search(law.plain, at)
+        if not m:
+            break
+        at = m.start()
+    return law.plain[max(0, at - 500):at + REFERENCED_AROUND]
+
+
+_QUALIFIER = re.compile(
+    r"\b(?:except\s+as\s+(?:otherwise\s+)?provided|except\s+(?:that|for|to\s+the\s+extent|in\s+the\s+case\s+of|as)|unless"
+    r"|subject\s+to|only\s+(?:if|to\s+the\s+extent|with\s+respect\s+to|in\s+the\s+case\s+of)|provided(?:,)?\s+(?:that|further)"
+    r"|to\s+the\s+extent(?:\s+that)?)\b[^.;:\n]{0,70}", re.I)
+_REFLECTS = {"except": ("except", "exception"), "unless": ("unless", "except"), "subject": ("subject to",),
+             "only": ("only",), "provided": ("provided", "if ", "as long as"), "to": ("to the extent",)}
+
+
+def qualifiers(text: Text, start: int, end: int, claim: str, limit: int = 4) -> list[dict]:
+    """Qualifying words in the cited text around the quoted words (text.plain[start:end]), within the same bill
+    section, that the claim doesn't reflect: [{"label": "Q1", "words": ...}]. A qualifier counts as reflected when
+    the claim uses the same kind of word (an "except ..." qualifier and a claim that says "except" or "exception").
+    The AI then has to say what each remaining one does; the program can't tell if it matters."""
+    plain, said = text.plain, (claim or "").lower()
+    heads = [m.start() for m in _SEC.finditer(plain, 0, start)]
+    lo = max(start - QUAL_BEFORE, heads[-1] if heads else 0)
+    out, seen = [], set()
+    for m in _QUALIFIER.finditer(plain, lo, min(len(plain), end + QUAL_AFTER)):
+        words = m.group(0)
+        if m.end() < len(plain) and plain[m.end()] not in ".;:\n":
+            words = re.sub(r"\s+\S*$", "", words)          # cut off mid-word at the length limit: drop the partial word
+        words = words.strip(" ,-")
+        kind = words.split()[0].lower().rstrip(",")
+        if any(k in said for k in _REFLECTS.get(kind, (kind,))) or normal(words).lower() in seen:
+            continue
+        seen.add(normal(words).lower())
+        out.append({"label": f"Q{len(out) + 1}", "words": words})
+        if len(out) >= limit:
+            break
+    return out
 
 
 def struck_words(section: str) -> list[str]:
@@ -276,6 +352,17 @@ def gather(fetch: Fetcher, open_text, claim: dict, congress: int, cited_url: str
             else:
                 add(f"{title} U.S.C. {sec} as it stands today ({edition.group(1) + ' edition, ' if edition else ''}the most recent on GovInfo)",
                     today_url, "current", excerpt_now[:2 * CURRENT_AROUND + 600])
+    amended = {(t, sec) for t, sec, _ in amended_laws(section or "", irc_default=irc, near=near)}
+    own = re.search(r"/link/uscode/(\d+)/([^?]+)", cited_url or "")
+    if own:
+        amended.add((own.group(1), own.group(2)))
+    if cited_at is not None and claim.get("quote"):
+        for title, sec, path in referenced_laws(cited.plain, cited_at, cited_at + len(normal(claim["quote"])), exclude=amended):
+            before = O.edition_before(f"{O.GOVINFO}/link/uscode/{title}/{sec}?link-type=html", congress)
+            law = open_text(before[0])
+            if isinstance(law, Text) and law.plain.strip():
+                add(f"{title} U.S.C. {sec} as it stood before this Congress ({before[1]} edition): a law the claim's text refers to "
+                    f"without changing it{', at ' + path if path else ''}", before[0], "referenced", subsection_excerpt(law, path))
     if len(cited.plain) > len(cited_excerpt) + 200:
         shown = cited_excerpt
         for words, piece in passages(cited, claim.get("claim") or "", shown):

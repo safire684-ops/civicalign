@@ -45,7 +45,7 @@ from .text import Text, claim_key, excerpt, normal
 
 RESULTS = Path(__file__).resolve().parent / "results"
 LEDGER = RESULTS / "ai_verdicts.jsonl"
-PROMPT_VERSION = "fc-facts-8"
+PROMPT_VERSION = "fc-facts-9"
 AI_STATUSES = (VERIFIED, INCORRECT, MATERIAL_OMISSION, OUTDATED, MINOR_OMISSION, UNVERIFIABLE, BACKGROUND_PENDING, LEGISLATIVE_ONLY)
 COURTS_NOT_CHECKED = "Court decisions not checked"
 # Most to least serious, for putting disagreements in review order. Only for priority: never taken as the result.
@@ -68,15 +68,19 @@ def clean_env(environ=None) -> dict:
 SYSTEM = """You are an independent fact checker for CivicAlign, a nonpartisan website about the U.S. Senate.
 You check claims that another AI wrote about a bill or resolution. For each claim you get numbered official sources
 [S1], [S2], ...: the source the claim cites, and where relevant the bill's own text, the law it changes as it stood
-before the bill and as it stands today, the rule a resolution names, and the bill's official status. Use ONLY these
-sources: no outside knowledge, and assume nothing they don't say.
+before the bill and as it stands today, laws the cited text refers to without changing them, the rule a resolution
+names, and the bill's official status. Use ONLY these sources: no outside knowledge, and assume nothing they don't
+say. When a claim describes what a law the bill refers to provides (for example "voters with a federal right to vote
+other than in person"), check it against that law's own words, not only against the bill's reference to it.
 
 Split each claim into every material statement it makes: each number, amount, date, person, body, program, section,
 condition, limit, effect, comparison, attribution ("X estimated..."), and each statement about what happens with or
 without the bill. Give each statement a "kind":
 - "legislative": what a bill, law or rule says or does, or any other fact about it.
 - "background": a plain-language explanation of what a term, program, body or procedure is in general (for example
-  "a fiscal year is the federal budget year"), not what this bill does. Put the term explained in "term". If the
+  "a fiscal year is the federal budget year"), not what this bill does. A short definition is supported if it is an
+  accurate plain-language version of the term as the claim uses it; it need not give every detail (dates, history,
+  full legal scope) that the claim's point doesn't depend on. Put the term explained in "term". If the
   sources don't settle it, mark it not_in_sources and list in "where_defined" up to two official places that define
   it: a U.S. Code section ("7 U.S.C. 2012") or a government web page (an https address ending in .gov). The program
   opens them and asks you about them separately. Otherwise "where_defined" is [].
@@ -86,14 +90,22 @@ For each statement give one finding:
   matters. A gloss is supported if it is a fair plain-language version of the source's words.
 - "contradicted": a source shows it is factually wrong. Set "problem" to "wrong" (the source says otherwise),
   "overstated" (it says more or less than the source does) or "wrong_attribution" (wrong body, person or section).
-- "material_omission": true as far as it goes, but it leaves out a condition, limit or exception that
-  significantly changes its meaning, so a reader would be misled about who or what is covered, when, or the effect.
+- "material_omission": true as far as it goes, but it leaves out a NECESSARY condition, limit or exception: one
+  without which a reader would be misled about what the bill does, who or what is covered, when, or the effect.
 - "minor_omission": true as far as it goes, and it leaves out only a narrow exception or detail that doesn't
   substantially change its overall meaning.
 - "outdated": it was true when the bill was considered, but the sources show it is no longer true today (for
   example "current law says X" when the bill's official status shows it later became law and changed X). Quote the
   words that show the change, and explain it in "significance". Use "contradicted" only for statements that were
   wrong when written.
+For every omission set "omitted" to "necessary_condition" (the statement misleads without it) or
+"optional_background" (extra explanation or detail the statement doesn't depend on); otherwise "omitted" is "".
+Leaving out optional background is never a material omission: an accurate, concise plain-language definition that
+leaves out only optional background is supported. But every exception, condition or limit that the bill or law
+itself attaches to the rule a statement describes must be examined as a necessary condition, never dismissed as
+optional background. Whether leaving it out is a material or a minor omission depends on how much it changes the
+statement's meaning: do not treat every missing exception as material (a narrow exception that changes little is
+minor).
 - "not_in_sources": the sources don't settle it either way. Never call a statement contradicted or incomplete just
   because the sources don't mention something.
 A "without_bill" statement may be supported by combining two sources even if neither states the conclusion, but
@@ -109,9 +121,21 @@ If the conclusion depends on anything the sources don't show, it is not_in_sourc
 Set "courts" to true if the statement's truth depends on judicial review, constitutionality or a court ruling (for
 example what courts may or may not review), not merely on which words a bill strikes or inserts.
 The site shows each claim together with other facts about the same bill. Before you record an omission, check those
-other facts [F1], [F2], ...: if one of them states the omitted condition or exception, still record the omission,
-but set "covered_by" to that fact's label and copy into "covered_words" the exact words of that fact that state it.
+other facts [F1], [F2], ...: only if one of them accurately and clearly explains every relevant omitted condition or
+exception, still record the omission, but set "covered_by" to that fact's label and copy into "covered_words" the
+exact words of that fact that state it. Partial coverage is not enough: a fact that explains only part of it (for
+example one of two exceptions) doesn't cover it, so leave "covered_by" "" and say in "significance" which part the
+page states.
 Otherwise leave both "". Never use the other facts as evidence, and never excuse a contradiction with them.
+QUALIFYING WORDS: some claims list qualifying words the program found in the cited text next to the quoted words,
+[Q1], [Q2], ... (for example "Except as provided in this title", "unless", "subject to", "only if"). They often
+limit the rule the claim describes, and a claim that drops one can overstate it. For each, find in the sources what it
+refers to (for example the exceptions "this title" provides) and answer in "qualifiers" with its id and a "handling":
+"reflected" (the claim states the limit: copy the claim's own words that state it into "claim_words"),
+"material_omission" or "minor_omission" (the claim leaves it out; explain in "significance", and set "covered_by" and
+"covered_words" as above if another fact on the page states it), or "not_material" (explain in "significance" why it
+doesn't limit what this claim says, for example because it governs a different paragraph). A qualifier left
+unanswered keeps the claim from being Verified. For claims with no [Q] list, "qualifiers" is [].
 EVIDENCE IS REQUIRED for every statement except not_in_sources: for a supported statement, the source words that
 support it; for a contradiction or omission, the source words that show the problem or the omitted condition. Copy
 the words exactly as they appear, character for character, without dropping or changing any word (at most 80 words;
@@ -122,25 +146,34 @@ meaning; leave it "" for supported and not_in_sources statements. Answer for eve
 
 DEFINE_SYSTEM = """You are an independent fact checker for CivicAlign, a nonpartisan website about the U.S. Senate.
 You check plain-language background explanations of terms against official definition sources [D1], [D2], ...
-Use ONLY these sources. For each explanation give one finding:
+Use ONLY these sources. Each explanation comes with the claim it appears in. An explanation is there to help an
+ordinary reader follow that claim, and is judged by that: it is materially incomplete only if, without the missing
+part, the reader would misunderstand the claim itself (what the bill does, who or what is covered, when, or the
+effect). Exact dates, numbers, history, technical scope or legal mechanics of the term that the claim's point doesn't
+depend on are optional background: for example "a fiscal year is the federal budget year" needs no dates in a claim
+that only names a fiscal year. For each explanation give one finding:
 - "supported": a source defines or describes the term so that the explanation is an accurate, fair plain-language
   version of it, with nothing left out that would mislead an ordinary reader;
 - "contradicted": a source shows the explanation is factually wrong; explain how in "significance";
-- "material_omission": accurate as far as it goes, but it leaves out something that significantly changes its
-  meaning, so an ordinary reader would be misled; explain in "significance";
+- "material_omission": accurate as far as it goes, but it leaves out a NECESSARY part of the meaning, so an
+  ordinary reader would misunderstand the claim; explain in "significance" what they would get wrong;
 - "minor_omission": accurate, leaving out only a detail that doesn't substantially change its meaning; explain in
   "significance";
 - "not_in_sources": the sources don't settle it.
+An accurate, concise plain-language definition is supported even if the official definition gives more detail
+(dates, history, full legal scope): leaving out optional background is not an omission. For an omission, set
+"omitted" to "necessary_condition" or "optional_background"; otherwise "".
 For every finding except not_in_sources, copy into "evidence" the source's exact words (at most 60 words; join pieces with
 " ... ") and name its label in "source". Answer for every explanation id you were given."""
 DEFINE_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdicts"],
                  "properties": {"verdicts": {"type": "array", "items": {
                      "type": "object", "additionalProperties": False,
-                     "required": ["id", "finding", "source", "evidence", "significance"],
+                     "required": ["id", "finding", "source", "evidence", "significance", "omitted"],
                      "properties": {"id": {"type": "integer"},
                                     "finding": {"type": "string", "enum": ["supported", "contradicted", "material_omission", "minor_omission", "not_in_sources"]},
                                     "source": {"type": "string"}, "evidence": {"type": "string"},
-                                    "significance": {"type": "string"}}}}}}
+                                    "significance": {"type": "string"},
+                                    "omitted": {"type": "string", "enum": ["", "necessary_condition", "optional_background"]}}}}}}
 
 STATEMENT_FINDINGS = ("supported", "contradicted", "material_omission", "minor_omission", "outdated", "not_in_sources")
 PROBLEMS = ("", "wrong", "overstated", "wrong_attribution")
@@ -148,15 +181,23 @@ PROBLEM_WORDS = {"wrong": "the source says otherwise", "overstated": "overstated
 NEEDS_EVIDENCE = ("supported", "contradicted", "material_omission", "minor_omission", "outdated")
 PROBLEM_FINDINGS = ("contradicted", "material_omission", "minor_omission", "outdated")
 KINDS = ("legislative", "background", "without_bill")
+OMITTED = ("", "necessary_condition", "optional_background")
+HANDLINGS = ("reflected", "material_omission", "minor_omission", "not_material")
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdicts"],
           "properties": {"verdicts": {"type": "array", "items": {
-              "type": "object", "additionalProperties": False, "required": ["id", "statements", "summary"],
+              "type": "object", "additionalProperties": False, "required": ["id", "statements", "summary", "qualifiers"],
               "properties": {"id": {"type": "integer"}, "summary": {"type": "string"},
+                             "qualifiers": {"type": "array", "items": {
+                                 "type": "object", "additionalProperties": False,
+                                 "required": ["id", "handling", "claim_words", "significance", "covered_by", "covered_words"],
+                                 "properties": {"id": {"type": "string"}, "handling": {"type": "string", "enum": list(HANDLINGS)},
+                                                "claim_words": {"type": "string"}, "significance": {"type": "string"},
+                                                "covered_by": {"type": "string"}, "covered_words": {"type": "string"}}}},
                              "statements": {"type": "array", "items": {
                                  "type": "object", "additionalProperties": False,
                                  "required": ["statement", "kind", "finding", "source", "evidence", "problem", "significance",
                                               "covered_by", "covered_words", "term", "where_defined", "bill_source",
-                                              "bill_evidence", "reasoning", "today", "courts"],
+                                              "bill_evidence", "reasoning", "today", "courts", "omitted"],
                                  "properties": {"statement": {"type": "string"},
                                                 "kind": {"type": "string", "enum": list(KINDS)},
                                                 "term": {"type": "string"},
@@ -164,6 +205,7 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict
                                                 "bill_source": {"type": "string"}, "bill_evidence": {"type": "string"},
                                                 "reasoning": {"type": "string"}, "today": {"type": "string"},
                                                 "courts": {"type": "boolean"},
+                                                "omitted": {"type": "string", "enum": list(OMITTED)},
                                                 "finding": {"type": "string", "enum": list(STATEMENT_FINDINGS)},
                                                 "source": {"type": "string"}, "evidence": {"type": "string"},
                                                 "problem": {"type": "string", "enum": list(PROBLEMS)},
@@ -273,6 +315,9 @@ def _prompt(label: str, items: list[dict]) -> str:
     parts = [f"Bill: {label}. Check every material statement in each claim against that claim's sources.\n"]
     for c in items:
         parts.append(f"=== Claim id {c['n']} ===\nClaim: {c['claim']}\nWords it cites: {c['quote'] or '(none)'}\n{c.get('note', '')}")
+        if c.get("qualifiers"):
+            parts.append("Qualifying words next to the quoted words in S1 that the claim doesn't seem to reflect (answer each in \"qualifiers\"):\n"
+                         + "\n".join(f"[{q['label']}] \"{q['words']}\"" for q in c["qualifiers"]) + "\n")
         if c.get("page"):
             parts.append("Other facts shown on the same bill page (use ONLY to see whether an omission is covered there):\n"
                          + "\n".join(f"[{x['label']}] {x['claim']}" for x in c["page"]) + "\n")
@@ -296,6 +341,33 @@ def _locate(st: dict, label_key: str, evidence_key: str, texts: dict, roles: dic
     return None
 
 
+def qualifier_statements(found: list[dict], answers: list[dict] | None, claim: str) -> list[dict]:
+    """The AI's answer for each qualifying word the program found next to the quote ([Q1], ...), as statements that
+    combine() decides like any other. The evidence is the qualifier's own words, found by the program, so it is in
+    S1. "reflected" counts only if the claim words the AI copies really are in the claim; "not_material" only with
+    an explanation. A qualifier the AI didn't answer (or answered without what it needs) isn't settled, so the claim
+    can't be Verified."""
+    by = {str(a.get("id") or "").strip(): a for a in answers or []}
+    out = []
+    for q in found:
+        a = by.get(q["label"]) or {}
+        how, why = a.get("handling"), (a.get("significance") or "").strip()
+        base = {"statement": f"Qualifier {q['label']}: \"{q['words']}\"", "kind": "legislative", "source": "S1", "evidence": q["words"],
+                "problem": "", "qualifier": q["label"]}
+        if how == "reflected" and _evidence_in(a.get("claim_words"), Text(claim or "")):
+            out.append({**base, "finding": "supported", "label": f"Qualifier reflected in the claim (\"{a['claim_words'].strip()}\")"})
+        elif how in ("material_omission", "minor_omission"):
+            out.append({**base, "finding": how, "significance": why, "covered_by": a.get("covered_by") or "",
+                        "covered_words": a.get("covered_words") or "", "omitted": "necessary_condition" if how == "material_omission" else ""})
+        elif how == "not_material" and why:
+            out.append({**base, "finding": "supported", "label": f"Qualifier checked - not material to this claim: {why}"})
+        else:
+            out.append({**base, "finding": "not_in_sources", "evidence": "",
+                        "note": "the program found these qualifying words next to the quoted words, and the AI didn't show how the claim handles them"
+                                + (f" (its \"{how}\" answer lacked the claim words or explanation it needs)" if how else "")})
+    return out
+
+
 def combine(statements: list[dict], sources: list[dict], page: list[dict] | None = None) -> tuple[str, list[dict]]:
     """The claim's verdict, decided here from the statement findings, not by the AI. A finding counts only if its
     evidence is really in the sources (else it becomes not_in_sources); an omission also needs its significance
@@ -306,7 +378,10 @@ def combine(statements: list[dict], sources: list[dict], page: list[dict] | None
     * a statement whose truth depends on judicial review, constitutionality or a court ruling can't be supported
       without judicial evidence, which this checker can't search yet;
     * a background explanation the sources (and official definitions) don't settle is "Background - Not Yet
-      Verified": it doesn't fail the claim, but the claim isn't Verified either.
+      Verified": it doesn't fail the claim, but the claim isn't Verified either;
+    * leaving out optional background is not a material omission: an accurate, concise definition (a "background"
+      statement) that leaves out only optional background is supported, and any other statement is at most a minor
+      omission. The AI says which an omission is ("omitted"); if it doesn't say, the omission stands as given.
     Then, in this order:
       Potentially Incorrect   any statement is factually contradicted;
       Material Omission       any statement leaves out a condition that significantly changes its meaning;
@@ -332,6 +407,13 @@ def combine(statements: list[dict], sources: list[dict], page: list[dict] | None
             elif st["finding"] in ("material_omission", "minor_omission", "outdated") and not (st.get("significance") or "").strip():
                 st["note"] = "the AI didn't explain its significance, so it isn't used"
                 st["finding"] = "not_in_sources"
+        if st.get("finding") in ("material_omission", "minor_omission") and st.get("omitted") == "optional_background":
+            if st["kind"] == "background":
+                st["note"] = "only optional background is left out, so this accurate short definition counts as supported"
+                st["finding"], st["label"] = "supported", "Background - accurate concise definition (optional detail left out)"
+            elif st["finding"] == "material_omission":
+                st["note"] = "only optional background is left out, so it is at most a minor omission"
+                st["finding"] = "minor_omission"
         if st["finding"] == "supported" and st["kind"] == "without_bill":
             missing = []
             if roles.get(st.get("source")) not in E.EXISTING_ROLES:
@@ -376,7 +458,7 @@ def combine(statements: list[dict], sources: list[dict], page: list[dict] | None
     return VERIFIED, checked
 
 
-def check_background(statements: list[dict], open_text, ask, model: str | None) -> list[dict]:
+def check_background(statements: list[dict], open_text, ask, model: str | None, claim: str = "") -> list[dict]:
     """Second look for background explanations the claim's own sources didn't settle: open the official places the
     AI named (U.S. Code sections or .gov pages), and ask whether they support each explanation. Evidence is checked
     word for word here. Returns the definition sources used, for the record."""
@@ -391,7 +473,8 @@ def check_background(statements: list[dict], open_text, ask, model: str | None) 
         return used
     parts = ["Check each background explanation against its definition sources.\n"]
     for n, (st, defs) in enumerate(items, 1):
-        parts.append(f"=== Explanation id {n} ===\nTerm: {st.get('term')}\nExplanation: {st['statement']}\n")
+        parts.append(f"=== Explanation id {n} ===\nClaim it appears in: {claim or '(not given)'}\nTerm: {st.get('term')}\n"
+                     f"Explanation: {st['statement']}\n")
         parts += [f"[{d['label']}] {d['title']}\n{d['text']}\n" for d in defs]
     answers = {v["id"]: v for v in ask("\n".join(parts), model=model, system=DEFINE_SYSTEM, schema=DEFINE_SCHEMA)}
     for n, (st, defs) in enumerate(items, 1):
@@ -399,14 +482,17 @@ def check_background(statements: list[dict], open_text, ask, model: str | None) 
         texts = {d["label"]: Text(d["text"]) for d in defs}
         if v.get("finding") in ("supported", "contradicted", "material_omission", "minor_omission"):
             probe = {"source": v.get("source"), "evidence": v.get("evidence")}
+            optional = v["finding"] in ("material_omission", "minor_omission") and v.get("omitted") == "optional_background"
             if _locate(probe, "source", "evidence", texts, {}):
-                st.update(finding=v["finding"], source=probe["source"], evidence=v.get("evidence"),
+                st.update(finding="supported" if optional else v["finding"], source=probe["source"], evidence=v.get("evidence"),
                           significance=v.get("significance") or "", definition_url=next(d["url"] for d in defs if d["label"] == probe["source"]))
                 st.pop("background_pending", None)
                 st["label"] = {"supported": "Background - verified by an official definition",
                                "contradicted": "Background - contradicted by an official definition",
                                "material_omission": "Background - material omission, per an official definition",
-                               "minor_omission": "Background - minor omission, per an official definition"}[v["finding"]]
+                               "minor_omission": "Background - minor omission, per an official definition"}[st["finding"]]
+                if optional:
+                    st["label"] = "Background - verified by an official definition (optional detail left out)"
                 if v["finding"] == "contradicted":
                     st["problem"] = "wrong"
     return used
@@ -510,6 +596,7 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
                 continue
             # the whole cited document when it's short enough, so definitions and context elsewhere in it count
             cited_excerpt = text.plain if len(text.plain) <= WHOLE_UP_TO else excerpt(text.plain, at, len(normal(c["quote"])), around=AROUND)
+        c["qualifiers"] = E.qualifiers(text, at, at + len(normal(c["quote"])), c["claim"]) if c["quote"] else []
         c["url"] = url
         c["sources"] = E.gather(fetch, open_text, c, congress, url, text, cited_excerpt, at)
         by_bill[c["bill"]].append(c)
@@ -528,9 +615,10 @@ def check(site: Site, fetch: Fetcher, only: set[str] | None = None, limit: int |
                 if not v:
                     status, reason, ev, statements = UNVERIFIABLE, "The AI gave no verdict for this claim.", "", []
                 else:
-                    statements = combine(v.get("statements") or [], c["sources"], c.get("page"))[1]
+                    asked = (v.get("statements") or []) + qualifier_statements(c.get("qualifiers") or [], v.get("qualifiers"), c["claim"])
+                    statements = combine(asked, c["sources"], c.get("page"))[1]
                     try:
-                        defs = check_background(statements, open_text, ask, model)
+                        defs = check_background(statements, open_text, ask, model, c["claim"])
                     except Exception as e:  # noqa: BLE001 - stop the run, keep what's recorded, say why
                         log(f"stopped at {bill}: {e}")
                         return dict(tally, stopped=str(e))
