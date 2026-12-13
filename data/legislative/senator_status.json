@@ -1,0 +1,294 @@
+{
+ "about": "Senators' upcoming changes in status, entered by hand from official Senate sources only, each with the date it was checked. Nothing here is inferred from a term end date. A record is shown only while that senator is on the current roster; update or remove a record when the official sources change.",
+ "sources": {
+  "employment": {
+   "title": "Senate Employment Office, 2026 Senators-Elect Resume Collection (list of new senators-elect)",
+   "url": "https://employment.senate.gov/2026-senators-elect-resume-collection/"
+  },
+  "press": {
+   "title": "U.S. Senate Daily Press Gallery, 2027 Senators Elect",
+   "url": "https://www.dailypress.senate.gov/2027-senators-elect/"
+  },
+  "class2": {
+   "title": "U.S. Senate, Class II senators (terms ending January 3, 2027)",
+   "url": "https://www.senate.gov/senators/Class_II.htm"
+  }
+ },
+ "senators": {
+  "S001198": {
+   "name": "Dan Sullivan",
+   "state": "AK",
+   "status": "not_returning",
+   "successor": "Mary Peltola",
+   "takes_office": "2027-01-03",
+   "basis": "Mary Peltola is listed as a senator-elect for AK on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "T000278": {
+   "name": "Tommy Tuberville",
+   "state": "AL",
+   "status": "not_returning",
+   "successor": "Barry Moore",
+   "takes_office": "2027-01-03",
+   "basis": "Barry Moore is listed as a senator-elect for AL on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "E000295": {
+   "name": "Joni Ernst",
+   "state": "IA",
+   "status": "not_returning",
+   "successor": "Josh Turek",
+   "takes_office": "2027-01-03",
+   "basis": "Josh Turek is listed as a senator-elect for IA on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "D000563": {
+   "name": "Richard Durbin",
+   "state": "IL",
+   "status": "not_returning",
+   "successor": "Juliana Stratton",
+   "takes_office": "2027-01-03",
+   "basis": "Juliana Stratton is listed as a senator-elect for IL on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "M001198": {
+   "name": "Roger Marshall",
+   "state": "KS",
+   "status": "not_returning",
+   "successor": "Adam Hamilton",
+   "takes_office": "2027-01-03",
+   "basis": "Adam Hamilton is listed as a senator-elect for KS on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "M000355": {
+   "name": "Mitch McConnell",
+   "state": "KY",
+   "status": "not_returning",
+   "successor": "Andy Barr",
+   "takes_office": "2027-01-03",
+   "basis": "Andy Barr is listed as a senator-elect for KY on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "C001075": {
+   "name": "Bill Cassidy",
+   "state": "LA",
+   "status": "not_returning",
+   "successor": "Julia Letlow",
+   "takes_office": "2027-01-03",
+   "basis": "Julia Letlow is listed as a senator-elect for LA on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "C001035": {
+   "name": "Susan Collins",
+   "state": "ME",
+   "status": "not_returning",
+   "successor": "Troy Jackson",
+   "takes_office": "2027-01-03",
+   "basis": "Troy Jackson is listed as a senator-elect for ME on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "P000595": {
+   "name": "Gary Peters",
+   "state": "MI",
+   "status": "not_returning",
+   "successor": "Abdul El-Sayed",
+   "takes_office": "2027-01-03",
+   "basis": "Abdul El-Sayed is listed as a senator-elect for MI on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "S001203": {
+   "name": "Tina Smith",
+   "state": "MN",
+   "status": "not_returning",
+   "successor": "Peggy Flanagan",
+   "takes_office": "2027-01-03",
+   "basis": "Peggy Flanagan is listed as a senator-elect for MN on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "H001079": {
+   "name": "Cindy Hyde-Smith",
+   "state": "MS",
+   "status": "not_returning",
+   "successor": "Scott Colom",
+   "takes_office": "2027-01-03",
+   "basis": "Scott Colom is listed as a senator-elect for MS on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "D000618": {
+   "name": "Steve Daines",
+   "state": "MT",
+   "status": "not_returning",
+   "successor": "Kurt Alme",
+   "takes_office": "2027-01-03",
+   "basis": "Kurt Alme is listed as a senator-elect for MT on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "T000476": {
+   "name": "Thom Tillis",
+   "state": "NC",
+   "status": "not_returning",
+   "successor": "Roy Cooper",
+   "takes_office": "2027-01-03",
+   "basis": "Roy Cooper is listed as a senator-elect for NC on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "S001181": {
+   "name": "Jeanne Shaheen",
+   "state": "NH",
+   "status": "not_returning",
+   "successor": "Chris Pappas",
+   "takes_office": "2027-01-03",
+   "basis": "Chris Pappas is listed as a senator-elect for NH on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "G000608": {
+   "name": "Darline Graham",
+   "state": "SC",
+   "status": "not_returning",
+   "successor": "Annie Andrews",
+   "takes_office": "2027-01-03",
+   "basis": "Annie Andrews is listed as a senator-elect for SC on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "C001056": {
+   "name": "John Cornyn",
+   "state": "TX",
+   "status": "not_returning",
+   "successor": "James Talarico",
+   "takes_office": "2027-01-03",
+   "basis": "James Talarico is listed as a senator-elect for TX on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "L000571": {
+   "name": "Cynthia Lummis",
+   "state": "WY",
+   "status": "not_returning",
+   "successor": "Harriet Hageman",
+   "takes_office": "2027-01-03",
+   "basis": "Harriet Hageman is listed as a senator-elect for WY on both official Senate lists. This is the state's Class II seat, whose new term begins January 3, 2027.",
+   "sources": [
+    "employment",
+    "press",
+    "class2"
+   ],
+   "verified": "2026-12-13"
+  },
+  "H001104": {
+   "name": "Jon Husted",
+   "state": "OH",
+   "status": "not_returning",
+   "successor": "Sherrod Brown",
+   "takes_office": null,
+   "basis": "Sherrod Brown is listed as a senator-elect for Ohio on both official Senate lists, for the seat Jon Husted holds by appointment (special election). No official source gives the date the senator-elect takes office.",
+   "sources": [
+    "employment",
+    "press"
+   ],
+   "verified": "2026-12-13"
+  },
+  "K000367": {
+   "name": "Amy Klobuchar",
+   "state": "MN",
+   "status": "governor_elect",
+   "successor": null,
+   "takes_office": null,
+   "basis": "The Senate Press Gallery's senators-elect list says this Minnesota seat will open because Klobuchar is governor-elect. No official source gives a departure date or a successor.",
+   "sources": [
+    "press"
+   ],
+   "verified": "2026-12-13"
+  },
+  "B001243": {
+   "name": "Marsha Blackburn",
+   "state": "TN",
+   "status": "governor_elect",
+   "successor": null,
+   "takes_office": null,
+   "basis": "The Senate Press Gallery's senators-elect list says this Tennessee seat will open because Blackburn is governor-elect. No official source gives a departure date or a successor.",
+   "sources": [
+    "press"
+   ],
+   "verified": "2026-12-13"
+  }
+ }
+}
