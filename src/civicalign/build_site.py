@@ -6,7 +6,7 @@ Reuses build_pages.payload() for every Engine B number (nothing is recalculated)
 the legislative drop (legislative.load) through verified ids. Writes
     demo/civicalign.html        the page, with the core data embedded
     demo/data/*.json            the drop's files byte for byte, plus derived.json, engine_bills.json and
-                                bill_details.json (each bill's sponsor, official summary and latest action)
+                                bill_details.json (each bill's sponsor, cosponsors, official summary and latest action)
     demo/photos/*.jpg           official senator photos, byte for byte from data/photos (photos.py)
 A failed join stops the build. The senator-to-state comparison stays unavailable while the
 bridge is NONE, and survey estimates never receive a display position.
@@ -132,6 +132,12 @@ def bill_record(xml: bytes) -> dict:
         party = t(sp, "party")
         sponsor = {"id": t(sp, "bioguideId"), "name": " ".join(x for x in (t(sp, "firstName"), t(sp, "middleName"), t(sp, "lastName")) if x),
                    "full": t(sp, "fullName"), "party": party, "party_name": PARTY_WORD.get(party), "state": t(sp, "state")}
+    # Cosponsors exactly as the record lists them: party and state as printed there, the date each signed on, whether
+    # they were an original cosponsor, and the date they withdrew (a withdrawn cosponsor is kept, marked, never counted).
+    cosponsors = [{"id": t(c, "bioguideId"), "name": " ".join(x for x in (t(c, "firstName"), t(c, "middleName"), t(c, "lastName")) if x),
+                   "party": t(c, "party"), "state": t(c, "state"), "date": t(c, "sponsorshipDate")[:10],
+                   "original": t(c, "isOriginalCosponsor").lower() == "true", "withdrawn": t(c, "sponsorshipWithdrawnDate")[:10] or None}
+                  for c in node.findall("cosponsors/item")]
     summaries = node.findall("summaries/summary")
     summary = None
     if summaries:
@@ -147,7 +153,7 @@ def bill_record(xml: bytes) -> dict:
         urls = [t(f, "url") for f in it.findall("formats/item") if t(f, "url")]
         url = next((u for ext in (".htm", ".pdf") for u in urls if u.endswith(ext)), urls[0] if urls else None)   # readable formats first
         latest_text = {"name": t(it, "type"), "date": t(it, "date")[:10], "url": url}
-    return {"sponsor": sponsor, "summary": summary, "introduced": t(node, "introducedDate")[:10] or None,
+    return {"sponsor": sponsor, "cosponsors": cosponsors, "summary": summary, "introduced": t(node, "introducedDate")[:10] or None,
             "latest_action": {"date": t(la, "actionDate")[:10], "text": t(la, "text")} if la is not None and t(la, "text") else None,
             "text": latest_text, "title": t(node, "title"),
             "short_title": next((t(i, "title") for i in node.findall("titles/item") if "Short Title" in t(i, "titleType") and t(i, "title")), None)}
