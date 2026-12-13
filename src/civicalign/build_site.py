@@ -27,6 +27,7 @@ from . import health as H
 from . import legislative as L
 from . import photos as PH
 from . import record_votes as RV
+from . import senate_records as SR
 from .config import DEFAULT, Config
 from .ideology import bills as BL
 from .ideology import display as DS
@@ -250,14 +251,16 @@ def senator_status(cfg: Config, seated: dict[str, dict], today: str) -> dict[str
     return out
 
 
-def dates(person: dict, current: dict | None, today: str) -> dict:
+def dates(person: dict, current: dict | None, today: str, official: dict | None = None) -> dict:
     """Senate service dates: a seated senator's from the current roster (the drop can predate a special election);
-    anyone else's from the drop, noting a term that was scheduled to run past today but the roster no longer lists."""
+    anyone else's from the drop, noting a term that was scheduled to run past today but the roster no longer lists.
+    A departed senator's last day from an official Senate record (senator_corrections.json) replaces the drop's."""
     if current:
         return {"since": current["since"], "term_start": current["term_start"], "term_end": current["term_end"], "left_early": False}
-    end = max((t["end"] for t in person["terms"]), default=None)
+    end = official["term_end"] if official else max((t["end"] for t in person["terms"]), default=None)
     return {"since": min((t["start"] for t in person["terms"]), default=None), "term_start": None, "term_end": end,
-            "left_early": bool(end and end > today)}
+            "left_early": bool(end and end > today),
+            **({"term_end_source": {"verified": official["verified"], "sources": official["sources"]}} if official else {})}
 
 
 def committee_members(cfg: Config) -> dict[str, list[dict]]:
@@ -439,6 +442,10 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
                                  for i, (st, e) in seated.items() if i not in in_drop]
     service, counted = roster_terms(cfg), recorded_votes(cfg)
     today = I.snapshot(cfg)["run_utc"][:10]
+    try:
+        official_end = SR.service_end(cfg, today)
+    except SR.RecordError as e:
+        raise BP.BuildError(f"senator corrections: {e}") from e
     for s in people:
         tally.setdefault(s["id"], {"Yea": 0, "Nay": 0, "Present": 0, "Not Voting": 0})
         st, e = seated.get(s["id"], (None, None))
@@ -450,7 +457,7 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
         senators.append({
             "id": s["id"], "name": e["name"] if e else s["name"], "last": s["last_name"], "party": e["party"] if e else PARTY.get(s["party"], s["party"]),
             "party_name": LETTER.get(e["party"], e["party"]) if e else s["party"], "caucus": s["caucus"], "state": s["state"], "state_name": BP.STATE_NAMES.get(s["state"], s["state"]),
-            "region": REGION.get(s["state"]), "seated": bool(e), **dates(s, service.get(s["id"]) if e else None, today),
+            "region": REGION.get(s["state"]), "seated": bool(e), **dates(s, service.get(s["id"]) if e else None, today, official_end.get(s["id"])),
             "votes": counted.get(s["id"]) if pos else None,
             "side": DS.side_label(v), "position": pos, "committees": sorted(on.get(s["id"], []), key=lambda c: c["name"]), "tally": tally[s["id"]],
             "public": {k: e[k] for k in ("state_public_estimate", "state_on_senator_scale", "distance")} if e else None})

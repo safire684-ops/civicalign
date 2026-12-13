@@ -30,6 +30,9 @@ LIVE_SITE = "https://safire684-ops.github.io/civicalign/"
 LEVELS = {"ok": 0, "warn": 1, "error": 2}
 
 
+CORRECTION_RECHECK_DAYS = 30      # a committee entry from the official Senate list is rechecked by hand after this
+
+
 def report_path(cfg: Config = DEFAULT) -> Path:
     return cfg.raw_dir.parent / "processed" / "health.json"
 
@@ -119,6 +122,32 @@ def report(cfg: Config = DEFAULT, today: date | None = None) -> dict:
     # the roster: vacancies, and committee lists that still name departed senators (both normal around a new Congress)
     for item in roster_items(cfg):
         add(*item)
+
+    # official Senate records used over the community roster (senator_corrections.json)
+    from . import senate_records as SR
+    if SR.path(cfg).exists():
+        try:
+            recs = SR.load(cfg, today.isoformat())
+        except SR.RecordError as e:
+            add("error", "senator_corrections", f"The official Senate corrections file is refused: {e}.")
+        else:
+            seated = {p["id"]["bioguide"] for p in json.loads(cfg.roster_json.read_text()) if p["terms"][-1]["type"] == "sen"} if cfg.roster_json.exists() else set()
+            listed = json.loads(cfg.committees_json.read_text()) if cfg.committees_json.exists() else {}
+            drop_ends = {s["id"]: max((t["end"] for t in s["terms"]), default=None) for s in L.load(cfg)["senators"]} \
+                if any((p / "MANIFEST.json").exists() for p in L.root(cfg).glob("*")) else {}
+            used = [f"{r['name']}'s last day ({r['term_end']})" for r in recs["service_end"].values()] + \
+                   [f"{r['name']} on {code}" for code, ms in SR.committee_additions(cfg, listed, seated, today.isoformat()).items()
+                    for r in (recs["committee_members"][code][m["bioguide"]] for m in ms)]
+            done = SR.retired(cfg, listed, seated, drop_ends, today.isoformat())
+            old = [f"{r['name']} on {code} (checked {r['verified']})" for code, ms in recs["committee_members"].items() for sid, r in ms.items()
+                   if sid in seated and sid not in {m.get("bioguide") for m in listed.get(code, [])}
+                   and (today - date.fromisoformat(r["verified"])).days > CORRECTION_RECHECK_DAYS]
+            if done or old:
+                add("warn", "senator_corrections",
+                    (f"These official Senate corrections can be removed from senator_corrections.json: {'; '.join(done)}. " if done else "")
+                    + (f"Recheck against the official Senate committee list (over {CORRECTION_RECHECK_DAYS} days old): {'; '.join(old)}." if old else ""))
+            elif used:
+                add("ok", "senator_corrections", f"Official Senate records used where the other sources disagree: {'; '.join(used)}.")
 
     # senator photos
     from . import photos as PH
