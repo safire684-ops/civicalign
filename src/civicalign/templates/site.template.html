@@ -90,6 +90,20 @@ details[open]>summary .chev{transform:rotate(45deg)}
 .vt .lab{font-weight:700;color:var(--navy)}.vt .ttl{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .vd{padding:4px 8px 16px;font-size:14px}.vd dl{margin:0 0 10px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px}.vd dt{font-weight:600;color:var(--navy)}.vd dd{margin:0}
 table.n{border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}table.n th,table.n td{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--soft)}table.n th{color:var(--muted);font-weight:600;font-size:12px}table.n td.r,table.n th.r{text-align:right;padding-left:12px;padding-right:0}
+.vchart{margin:8px 0 12px;max-width:820px}
+.vleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.vleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.vY{background:var(--green)}.vN{background:var(--red)}.vP{background:var(--amber)}.vNV{background:var(--faint)}
+.vrow{display:grid;grid-template-columns:185px minmax(0,1fr);gap:2px 12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--soft)}
+.vrow .vl{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink);white-space:nowrap}
+.vrow .vl i{width:10px;height:10px;border-radius:3px;background:var(--pc,var(--navy));flex:none}
+.vrow .vl small{color:var(--muted);font-size:12px}
+.vrow.tot{border-bottom:0}.vrow.tot .vl{font-weight:700;color:var(--navy)}
+.vbar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--soft);gap:1px}
+.vseg{display:block;height:100%}
+.vtxt{grid-column:2;font-size:12.5px;color:var(--muted)}
+.vtxt b{color:var(--ink);font-weight:600}
+@media (max-width:640px){.vrow{grid-template-columns:minmax(0,1fr)}.vtxt{grid-column:1}}
 .links{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.ctl>*{flex:1 1 150px;min-width:0}.ctl .wide{flex:2 1 260px}
 .more{display:block;margin:14px auto 0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 18px;font-weight:600;color:var(--navy);cursor:pointer}.more:hover{background:var(--soft)}
@@ -277,6 +291,30 @@ function combo(host,{placeholder,label,items,value,pick}){
 const senItems=()=>D.senators.map(s=>({id:s.id,label:`${s.name} (${s.party} - ${s.state})`,sub:s.state_name+(s.seated?"":" · not on the current roster"),img:photo(s,"xs")}));
 
 /* ---- a vote, wherever it appears ---- */
+/* votechart:start */
+// Party vote charts. The base for every percentage is stated on the chart: on the floor, every senator of that party on
+// the roll for the vote (Yes + No + Present + Not voting = 100%); in committee, every member of that party on the
+// committee roster at the vote. Proxy votes are part of the Yes/No counts and are shown in brackets.
+const VC_KEYS=[["Yea","Yes","vY"],["Nay","No","vN"],["Present","Present","vP"],["Not Voting","not voting","vNV"]];
+const VC_NAMES={D:"Democrats",I:"Independents",R:"Republicans"};
+const vcPct=(n,d)=>d?Math.round(100*n/d):0;
+const vcTot=o=>VC_KEYS.reduce((s,[k])=>s+((o||{})[k]||0),0);
+function vcRow(label,cls,o,proxy){const tot=vcTot(o),has=VC_KEYS.filter(([k])=>o[k]);
+  const parts=has.map(([k,l])=>`<b>${vcPct(o[k],tot)}% ${l}</b> (${o[k]}${proxy&&proxy[k]?`, ${proxy[k]} by proxy`:""})`);
+  return`<div class="vrow ${cls}"><span class="vl"><i></i>${esc(label)} <small>${tot}</small></span><span class="vbar" role="img" aria-label="${esc(`${label}, ${tot} in all: ${has.map(([k,l])=>`${o[k]} ${l}`).join(", ")}`)}">${has.map(([k,l,c])=>`<span class="vseg ${c}" style="flex:${o[k]}" title="${esc(`${o[k]} ${l}`)}"></span>`).join("")}</span><span class="vtxt">${parts.join(" · ")||"No recorded positions"}</span></div>`}
+function vcSum(G){const o={};Object.values(G).forEach(g=>VC_KEYS.forEach(([k])=>{o[k]=(o[k]||0)+((g||{})[k]||0)}));return o}
+function voteChart(G,{names=VC_NAMES,total="",base="",proxy=null}={}){
+  const ks=["D","I","R",...Object.keys(G).filter(k=>!["D","I","R"].includes(k))].filter(k=>G[k]&&vcTot(G[k]));
+  const used=VC_KEYS.filter(([k])=>ks.some(p=>G[p][k]));
+  return`<div class="vchart"><div class="vleg">${used.map(([k,l,c])=>`<span><i class="${c}"></i>${l[0].toUpperCase()+l.slice(1)}</span>`).join("")}</div>
+  ${ks.map(k=>vcRow(names[k]||k,k,G[k],proxy&&proxy[k])).join("")}${total?vcRow(total,"tot",vcSum(ks.map(k=>G[k])),proxy?vcSum(ks.map(k=>proxy[k])):null):""}
+  <p class="small muted" style="margin:6px 0 0">${base} Percentages are rounded to whole numbers, so a row can add up to 99% or 101%. Exact counts are in brackets.</p></div>`}
+// The caucus view's proxies: an independent's proxy votes go with the caucus they're counted in. Only when the record
+// shows every independent on the roster in one caucus; otherwise the caucus view leaves proxies out.
+function vcCaucusProxy(P){const ip=(P.proxy||{}).I;if(!vcTot(ip))return{D:(P.proxy||{}).D,R:(P.proxy||{}).R};
+  const into=["D","R"].filter(c=>vcTot(P.caucus[c])>vcTot(P.party[c]));if(into.length!=1)return null;
+  const c=into[0],o={};VC_KEYS.forEach(([k])=>{o[k]=((P.proxy[c]||{})[k]||0)+(ip[k]||0)});return{D:P.proxy.D,R:P.proxy.R,[c]:o}}
+/* votechart:end */
 const partyTable=bp=>{const cols=["Yea","Nay","Present","Not Voting"],names={D:"Democrats",I:"Independents",R:"Republicans"};const rows=["D","I","R"].filter(k=>bp[k]);
   return`<table class="n"><thead><tr><th>Party</th>${cols.map(c=>`<th class="r">${POS[c][0]}</th>`).join("")}</tr></thead><tbody>${rows.map(k=>`<tr><td>${names[k]}</td>${cols.map(c=>`<td class="r">${bp[k][c]||0}</td>`).join("")}</tr>`).join("")}</tbody></table>`};
 const RC=D.reconcile;
@@ -297,7 +335,7 @@ async function billBrief(id,X,sid){const b=X.bById[id];if(!b)return"";const d=(a
 async function voteBody(v,X,sid){const m=v.meaning,mm=measure(v,X);
   return`<div class="vd"><dl><dt>Question</dt><dd>${esc(v.question)}</dd><dt>Result</dt><dd>${esc(v.result)} (${v.counts.yea} Yes, ${v.counts.nay} No${v.counts.present?`, ${v.counts.present} Present`:""}, ${v.counts.not_voting} not voting)</dd>
   ${v.provisional?`<dt>Status</dt><dd>${recordStatus(v)}</dd>`:""}${m?`<dt>A Yes meant</dt><dd>${esc(m.yes_means)}</dd><dt>A No meant</dt><dd>${esc(m.no_means)}</dd><dt>Why this result</dt><dd>${esc(m.outcome)}</dd>`:""}</dl>
-  ${partyTable(v.by_party)}${differNote(v)}<div class="links"><a href="${v.bill?withQuery(mm.href,{senator:sid}):mm.href}">${v.nominations.length?"Open the nomination":v.bill?"Open "+esc(mm.label):"Vote page"}</a>${ext(v.source_url,"Official Senate roll call record")}<a href="#/vote/${esc(v.id)}">Link to this vote</a></div>${v.bill?await billBrief(v.bill,X,sid):""}</div>`}
+  ${voteChart(v.by_party,{total:"All senators",base:"Each percentage is out of every senator in that row who was on the roll for this vote, so Yes, No, Present and Not voting together make 100%."})}${v.tie_breaker?`<p class="small" style="margin:-4px 0 10px"><b>Tie broken by the Vice President</b> (${/:\s*Yea$/.test(v.tie_breaker)?"voted Yes":/:\s*Nay$/.test(v.tie_breaker)?"voted No":esc(v.tie_breaker)}). The Vice President isn't a senator, so that vote isn't in the counts above.</p>`:""}<details class="plain"><summary>Exact counts as a table</summary>${partyTable(v.by_party)}</details>${differNote(v)}<div class="links"><a href="${v.bill?withQuery(mm.href,{senator:sid}):mm.href}">${v.nominations.length?"Open the nomination":v.bill?"Open "+esc(mm.label):"Vote page"}</a>${ext(v.source_url,"Official Senate roll call record")}<a href="#/vote/${esc(v.id)}">Link to this vote</a></div>${v.bill?await billBrief(v.bill,X,sid):""}</div>`}
 function voteRow(v,X,sid){const mm=measure(v,X),t=v.title||v.question;
   return`<details class="vt" data-lazy="${later(()=>voteBody(v,X,sid))}"><summary><span class="lab">${esc(mm.label)}${typeChip(v.measure_type)}${v.provisional?`<span class="chip warn">Provisional</span>`:""}</span><span class="ttl">${esc(t)}</span><span class="vv">${sid?pill(X.positions[v.id][sid]):`<span class="small">${esc(v.result)}</span>`}</span><span class="dt small">${fmtDate(v.date)}</span><span class="chev"></span></summary><div class="fill"></div></details>`}
 const voteHead=sid=>`<div class="vt-h"><span>Measure</span><span>Title</span><span>${sid?"Vote":"Result"}</span><span>Date</span><span></span></div>`;
@@ -470,7 +508,9 @@ const NAMES={D:"Democrat",R:"Republican",I:"Independent"};
 const COUNT_KEYS=["Yea","Nay","Present","Not Voting"];
 function cvBody(c,X){const P=c.by_party,rows=(o,lab)=>`<table class="n"><thead><tr><th>${lab}</th>${COUNT_KEYS.map(k=>`<th class="r">${POS[k][0]}</th>`).join("")}</tr></thead><tbody>${Object.keys(o).map(k=>`<tr><td>${({D:"Democrats",R:"Republicans",I:"Independents"})[k]||esc(k)}</td>${COUNT_KEYS.map(n=>`<td class="r">${o[k][n]||0}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const bill=c.bill&&X.bById[c.bill],nom=c.nomination&&X.nById[c.nomination],anyProxy=Object.values(P.proxy||{}).some(o=>Object.values(o).some(Boolean));
-  return`<div class="vd">${rows(P.party,"By party")}${anyProxy?rows(P.proxy,"Of those, cast by proxy"):""}<details class="plain"><summary>Grouped by caucus (independents counted with the party they caucus with)</summary>${rows(P.caucus,"By caucus")}</details>
+  const cbase=`Each percentage is out of every member of that party on the committee at this vote (roster: ${esc(P.roster_size)}), so Yes, No, Present and Not voting together make 100%.${anyProxy?" Proxy votes are counted in Yes and No, and shown in brackets.":""}`,cp=anyProxy?vcCaucusProxy(P):null;
+  return`<div class="vd">${voteChart(P.party,{total:"Whole committee",base:cbase,proxy:anyProxy?P.proxy:null})}<details class="plain"><summary>Grouped by caucus (independents counted with the party they caucus with)</summary>${voteChart(P.caucus,{names:{D:"Democratic caucus",R:"Republican caucus"},total:"Whole committee",base:cbase+(anyProxy&&!cp?" Proxy votes can't be split by caucus for this vote, so they aren't shown here.":""),proxy:cp})}</details>
+  <details class="plain"><summary>Exact counts as a table</summary>${rows(P.party,"By party")}${anyProxy?rows(P.proxy,"Of those, cast by proxy"):""}${rows(P.caucus,"By caucus")}</details>
   <p class="small muted" style="margin:10px 0 6px">Committee roster at this vote: ${esc(P.roster_size)}. Only party totals are available; how each member voted isn't in this data.</p>
   ${c.correction_note?`<div class="flag" style="margin-bottom:8px"><b>Correction:</b> ${esc(c.correction_note)}</div>`:""}${(c.notes||[]).length?`<div class="small"><b>Notes</b><ul style="margin:4px 0 8px;padding-left:18px">${c.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`:""}
   <div class="links">${bill?`<a href="#/bills/${esc(bill.id)}">Open ${esc(bill.label)}</a>`:c.bill?`<span class="muted">Bill ${esc(c.bill)} (no Senate floor vote in this data)</span>`:""}${nom?`<a href="#/bills/${esc(nom.id)}">Open nomination ${esc(nom.id)}</a>`:c.nomination?`<span class="muted">Nomination ${esc(c.nomination)} (no Senate floor vote in this data)</span>`:""}<span class="muted">Source: ${esc(c.source)}</span></div></div>`}
