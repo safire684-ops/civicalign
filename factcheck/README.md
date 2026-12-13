@@ -170,6 +170,23 @@ To approve a claim by hand, add one line to `results/approvals.jsonl` and commit
 
 An approval without `approved_by` doesn't count.
 
+## Correcting a published fact
+
+The bill facts come from the legislative drop, which is kept byte for byte and never edited. A correction is one
+line in `results/corrections.jsonl`: the bill, the fact's number, its exact published wording (`before`), the new
+wording (`after`: claim, quote and source), the official sources that support it, and `approved_by`.
+
+- A line without `approved_by` is a proposal. It changes nothing on the site.
+- Once a person fills in `approved_by` and `date` and the change is merged, the site build shows the new wording in
+  place of the old. The new wording counts as cleared, because a person approved it. The fact keeps its number,
+  section, side and place on the page.
+- A correction applies only to a fact that still reads exactly as its `before`. If a new drop changes that fact, the
+  build stops instead of publishing, so a correction never lands on text it wasn't written for.
+- The daily check recounts this with separate code: every approved correction must be published, and nothing else
+  may change.
+
+The fact checker then checks the new wording like any other published fact.
+
 ## Running the daily stage yourself
 
     python -m factcheck run --out factcheck-report            # against the live site

@@ -428,12 +428,19 @@ def build(cfg: Config = DEFAULT) -> dict[str, bytes]:
     d = L.latest_dir(cfg)
     for name in COPIED:
         pages[f"data/{name}"] = (d / name).read_bytes()
-    # New AI-written claims wait for the fact checker or a person (factcheck_gate.py). With nothing held, the
-    # published bills file stays the verified copy byte for byte.
-    bills, held = FG.apply(json.loads(pages["data/bills.json"]), FG.cleared())
-    if held:
+    # New AI-written claims wait for the fact checker or a person (factcheck_gate.py). With nothing held and nothing
+    # corrected, the published bills file stays the verified copy byte for byte.
+    # Corrections a person approved replace a fact's wording (factcheck_gate.correct); the drop itself is never edited.
+    try:
+        fixed, corrected = FG.correct(json.loads(pages["data/bills.json"]), FG.corrections())
+    except FG.CorrectionError as e:
+        raise BP.BuildError(str(e)) from e
+    bills, held = FG.apply(fixed, FG.cleared())
+    if held or corrected:
         pages["data/bills.json"] = _dump(bills).encode()
     core["meta"]["factcheck"] = {"held": len(held)}
+    if corrected:
+        core["meta"]["factcheck"]["corrected"] = len(corrected)
     embedded = f'<script id="data" type="application/json">{_dump(core).replace("</", "<" + chr(92) + "/")}</script>'
     pages[PAGE] = template.replace("<!--DATA-->", embedded).encode()
     return pages
