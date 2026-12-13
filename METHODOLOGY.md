@@ -482,11 +482,22 @@ the same name and state, Voteview's list of who could vote on that roll call set
   "not on the current roster", with their votes kept.
 - **Term dates** for current senators come from the roster's current Senate term, so a special-election winner shows the
   new term. A former senator whose term the roster ended early is shown as "No longer on the current roster. This term
-  was scheduled to end …", never as having ended on a future date. CivicAlign doesn't publish retirement announcements
-  or election results until an authoritative source is connected; it shows only term end dates from the roster.
-- **Votes behind a position:** for each senator the site shows how many recorded votes Voteview's DW-NOMINATE estimate
+  was scheduled to end …", never as having ended on a future date. Term dates come from the community-maintained
+  unitedstates/congress-legislators roster, and profiles name that source rather than calling it official.
+- **Upcoming changes in status (approved by the owner, December 2026).** "Not returning in 2027" and "Governor-elect"
+  come only from a manually maintained record, `data/legislative/senator_status.json`. Each entry names official Senate
+  sources (senate.gov pages only; the build rejects any other address), says what they show, and gives the date it was
+  checked. The first entries were checked on December 13, 2026 against the Senate Employment Office's and the Senate
+  Press Gallery's lists of senators-elect and the Senate's Class II list. A departure is never inferred from a term end
+  date: a seated senator with no entry keeps the plain "Current term ends …" label. No successor or date is stated
+  unless an official source gives it. An entry is shown only while that senator is on the current roster.
+- **Votes behind a position:** for each senator the site shows how many votes Voteview's DW-NOMINATE estimate
   uses, summed over every Congress and chamber in Voteview's member file. DW-NOMINATE places House and Senate members on
-  one scale, so a new senator who served in the House has those votes behind their position too.
+  one scale, so a new senator who served in the House has those votes behind their position too. Voteview counts only
+  Yes and No votes and leaves out nearly unanimous roll calls, so this count is not the same as the profile's "Senate
+  roll calls this Congress", which counts every recorded position (Yes, No, Present, Not voting), including the newer
+  provisional roll calls. Profiles show both, labelled apart, with a short explanation of the difference. The caution
+  thresholds below use Voteview's count only.
 - **Voting-history display policy (set by the owner, December 2026).** By recorded career votes, counted across House
   and Senate service as Voteview's scores are:
   - **1–99:** the official Voteview score with a red caution, "Very limited voting history — this score may not be reliable yet."

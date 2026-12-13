@@ -19,13 +19,13 @@
   "stored copy": 58
  },
  "classified": {
-  "CLOTURE": 311,
+  "CLOTURE": 313,
   "MOTION_TO_PROCEED": 94,
   "AMENDMENT": 105,
   "PASSAGE": 21,
   "NOMINATION": 235,
   "MOTION_TO_TABLE": 20,
-  "OTHER": 134,
+  "OTHER": 136,
   "JOINT_RESOLUTION_PASSAGE": 37,
   "POINT_OF_ORDER": 4
  },

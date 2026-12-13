@@ -111,7 +111,7 @@ visitors reach the 119th once the site shows the 120th:
 | How the 119th stays reachable after the switch ((a) or (b) above) | Owner | No switch yet; the 119th stays live |
 | Unscored senators in the population-weighted average: the documented rule leaves an unscored senator's share of their state out. METHODOLOGY.md lists this as an open question. The alternative gives the state's whole weight to the scored colleague. | Owner (methodology) | The documented rule, unchanged |
 | A 50degrees export for the 120th | 50degrees operator | Stay on the 119th export |
-| Announced retirements and election results | An authoritative source | Term end dates from the roster only |
+| Announced retirements and election results | An authoritative source | A hand-entered record from official Senate lists (`data/legislative/senator_status.json`, see METHODOLOGY.md); otherwise term end dates from the roster only |
 
 ## Rehearsing again
 
