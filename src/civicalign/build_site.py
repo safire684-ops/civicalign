@@ -6,7 +6,7 @@ Reuses build_pages.payload() for every Engine B number (nothing is recalculated)
 the legislative drop (legislative.load) through verified ids. Writes
     demo/civicalign.html        the page, with the core data embedded
     demo/data/*.json            the drop's files byte for byte, plus derived.json, engine_bills.json and
-                                bill_details.json (each bill's sponsor, official summary and latest action)
+                                bill_details.json (each bill's sponsor, cosponsors, official summary and latest action)
     demo/photos/*.jpg           official senator photos, byte for byte from data/photos (photos.py)
 A failed join stops the build. The senator-to-state comparison stays unavailable while the
 bridge is NONE, and survey estimates never receive a display position.
@@ -132,6 +132,12 @@ def bill_record(xml: bytes) -> dict:
         party = t(sp, "party")
         sponsor = {"id": t(sp, "bioguideId"), "name": " ".join(x for x in (t(sp, "firstName"), t(sp, "middleName"), t(sp, "lastName")) if x),
                    "full": t(sp, "fullName"), "party": party, "party_name": PARTY_WORD.get(party), "state": t(sp, "state")}
+    # Cosponsors exactly as the record lists them: party and state as printed there, the date each signed on, whether
+    # they were an original cosponsor, and the date they withdrew (a withdrawn cosponsor is kept, marked, never counted).
+    cosponsors = [{"id": t(c, "bioguideId"), "name": " ".join(x for x in (t(c, "firstName"), t(c, "middleName"), t(c, "lastName")) if x),
+                   "party": t(c, "party"), "state": t(c, "state"), "date": t(c, "sponsorshipDate")[:10],
+                   "original": t(c, "isOriginalCosponsor").lower() == "true", "withdrawn": t(c, "sponsorshipWithdrawnDate")[:10] or None}
+                  for c in node.findall("cosponsors/item")]
     summaries = node.findall("summaries/summary")
     summary = None
     if summaries:
@@ -147,7 +153,7 @@ def bill_record(xml: bytes) -> dict:
         urls = [t(f, "url") for f in it.findall("formats/item") if t(f, "url")]
         url = next((u for ext in (".htm", ".pdf") for u in urls if u.endswith(ext)), urls[0] if urls else None)   # readable formats first
         latest_text = {"name": t(it, "type"), "date": t(it, "date")[:10], "url": url}
-    return {"sponsor": sponsor, "summary": summary, "introduced": t(node, "introducedDate")[:10] or None,
+    return {"sponsor": sponsor, "cosponsors": cosponsors, "summary": summary, "introduced": t(node, "introducedDate")[:10] or None,
             "latest_action": {"date": t(la, "actionDate")[:10], "text": t(la, "text")} if la is not None and t(la, "text") else None,
             "text": latest_text, "title": t(node, "title"),
             "short_title": next((t(i, "title") for i in node.findall("titles/item") if "Short Title" in t(i, "titleType") and t(i, "title")), None)}
@@ -213,6 +219,34 @@ def recorded_votes(cfg: Config) -> dict[str, dict]:
                 v["congress"] += int(float(n))
     for v in out.values():
         v["caution"] = caution(v["career"])
+    return out
+
+
+STATUS_KINDS = ("not_returning", "governor_elect")
+
+
+def senator_status(cfg: Config, seated: dict[str, dict], today: str) -> dict[str, dict]:
+    """Hand-entered upcoming status changes (data/legislative/senator_status.json), officially sourced and dated.
+    Shown only for a senator on the current roster in the record's state; nothing is inferred from a term end date."""
+    path = L.root(cfg).parent / "senator_status.json"
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    sources = data["sources"]
+    for k, s in sources.items():
+        if not re.match(r"https://([a-z]+\.)*senate\.gov/", s["url"]):
+            raise BP.BuildError(f"senator status source {k} is not an official Senate page: {s['url']}")
+    out = {}
+    for sid, r in data["senators"].items():
+        if r["status"] not in STATUS_KINDS:
+            raise BP.BuildError(f"senator status for {sid}: unknown status {r['status']!r}")
+        if not r.get("verified") or r["verified"] > today or not r.get("sources") or any(x not in sources for x in r["sources"]):
+            raise BP.BuildError(f"senator status for {sid} needs a check date (not in the future) and official sources")
+        s = seated.get(sid)
+        if s is None or s["state"] != r["state"]:
+            continue        # no longer seated (or moved): the record has done its job
+        out[sid] = {k: r[k] for k in ("status", "successor", "takes_office", "basis", "verified")} | \
+                   {"sources": [sources[x] for x in r["sources"]]}
     return out
 
 
@@ -291,6 +325,76 @@ def record_summary(cfg: Config) -> dict:
             "changes": sorted(k for k, v in c["votes"].items() if v.get("changes"))}
 
 
+PARTY_RATE_STAGES = ("reported", "passed", "enacted")
+
+
+def party_outcomes(cfg: Config, caucus: dict[str, str]) -> dict:
+    """Legislative success by party (owner's definitions, December 2026).
+
+    Every Senate bill (S.) of this Congress in the verified bill-status archive, counted once under its sponsor's
+    party as the official record lists it. For each party: bills introduced (the base for every rate), reported by a
+    Senate committee, passed the Senate, and became law, plus the separate "passed among committee-reported bills"
+    measure and the bills that passed with no committee report (reporting isn't required to pass). Reported comes
+    from the saved bill table (bills.py: a Senate committee activity starting "Reported"); passed and enacted from
+    the saved outcome table (bill_outcomes.py), the same rules the Legislative Outcomes card uses. `caucus` maps a
+    senator's id to the party they caucus with ("D" or "R"), for the secondary view that groups independents."""
+    from .ideology import bill_outcomes as BO
+    cls, outs = {r["bill_id"]: r for r in BL.current(cfg)}, {r["bill_id"]: r for r in BO.current(cfg)}
+    if not cls or set(cls) != set(outs):
+        raise BP.BuildError("the saved bill and outcome tables don't cover the same Senate bills")
+    stale = [b for b in cls if cls[b]["bill_fingerprint"] != outs[b]["bill_fingerprint"]]
+    if stale:
+        raise BP.BuildError(f"bill and outcome tables come from different archive content: {stale[:5]}")
+    party = {}
+    with zipfile.ZipFile(cfg.billflow_zip) as z:
+        I.source_entry(cfg, I.snapshot(cfg), cfg.billflow_zip.name)     # refuses a file that is not the verified one
+        for member in z.namelist():
+            if not member.endswith(".xml"):
+                continue
+            bill = ET.fromstring(z.read(member)).find("bill")
+            if bill is None or bill.findtext("type") != "S" or int(bill.findtext("congress") or 0) != cfg.congress:
+                continue
+            sp = bill.findall("sponsors/item")
+            party["S" + bill.findtext("number")] = (sp[0].findtext("party") or "").strip() if len(sp) == 1 else None
+    if set(party) != set(cls):
+        raise BP.BuildError("the bill archive and the saved bill table list different Senate bills")
+    for b, p in party.items():
+        name = cls[b]["primary_sponsor_name"] or ""
+        if not p or f"[{p}-" not in name:
+            raise BP.BuildError(f"{b}: the sponsor's party ({p!r}) doesn't match the record's sponsor line {name!r}")
+
+    def tally(group_of) -> dict:
+        out: dict[str, dict] = {}
+        for b in sorted(cls, key=lambda x: int(x[1:])):
+            c, o = cls[b], outs[b]
+            g = out.setdefault(group_of(b), {"introduced": 0, "reported": 0, "passed": 0, "enacted": 0, "reported_passed": 0,
+                                             "passed_unreported": 0, "sponsors": set(), "ids": {"passed": [], "enacted": []}})
+            rep = any(x["reported"] for x in c["referred_committees"])
+            g["introduced"] += 1
+            g["reported"] += rep
+            g["passed"] += o["passed_senate"]
+            g["enacted"] += o["enacted"]
+            g["reported_passed"] += rep and o["passed_senate"]
+            g["passed_unreported"] += (not rep) and o["passed_senate"]
+            g["sponsors"].add(c["sponsor_bioguide_id"])
+            if o["passed_senate"]:
+                g["ids"]["passed"].append(b)
+            if o["enacted"]:
+                g["ids"]["enacted"].append(b)
+        for g in out.values():
+            g["sponsors"] = len(g["sponsors"])
+        return out
+
+    sponsor = {b: cls[b]["sponsor_bioguide_id"] for b in cls}
+    by_party = tally(lambda b: party[b])
+    by_caucus = tally(lambda b: caucus.get(sponsor[b], party[b]) if party[b] == "I" else party[b])
+    intro = sorted(c["introduced_date"] for c in cls.values() if c["introduced_date"])
+    return {"congress": cfg.congress, "total": len(cls), "first_introduced": intro[0], "last_introduced": intro[-1],
+            "retrieved_at": max(r["retrieved_at"] for r in cls.values()),
+            "parties": by_party, "caucus": by_caucus,
+            "independents_by_caucus": {g: sum(1 for b in cls if party[b] == "I" and caucus.get(sponsor[b]) == g) for g in ("D", "R")}}
+
+
 def bill_status(bill: dict, votes: dict[str, dict], outcomes: dict[str, dict]) -> dict:
     """What the data can say: the last Senate floor vote, plus passage and enactment for Senate bills."""
     last = max((votes[v] for v in bill["votes"]), key=lambda v: (v["date"], v["session"], v["number"]), default=None)
@@ -350,6 +454,14 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
             "votes": counted.get(s["id"]) if pos else None,
             "side": DS.side_label(v), "position": pos, "committees": sorted(on.get(s["id"], []), key=lambda c: c["name"]), "tally": tally[s["id"]],
             "public": {k: e[k] for k in ("state_public_estimate", "state_on_senator_scale", "distance")} if e else None})
+    status = senator_status(cfg, {s["id"]: s for s in senators if s["seated"]}, today)
+    provisional = {}
+    for m in extra["positions"].values():
+        for sid in m:
+            provisional[sid] = provisional.get(sid, 0) + 1
+    for s in senators:
+        s["status"] = status.get(s["id"])
+        s["tally_provisional"] = provisional.get(s["id"], 0)
     senators.sort(key=lambda x: (x["last"], x["name"]))
 
     # ---- committees: Engine B's cards with their verified members ----
@@ -408,6 +520,7 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
                "status": {b["id"]: bill_status({**b, "votes": b["votes"] + newer.get(b["id"], [])}, votes, outcomes) for b in drop["bills"]}}
     engine_bills = {"outcomes": {"passed": {k: O["passed_senate"][k]["ids"] for k in ("LIBERAL_SPONSOR", "CONSERVATIVE_SPONSOR", "ZERO_SCORE_SPONSOR", "UNKNOWN")},
                                  "enacted": {k: O["enacted"][k]["ids"] for k in ("LIBERAL_SPONSOR", "CONSERVATIVE_SPONSOR", "ZERO_SCORE_SPONSOR", "UNKNOWN")}, "bills": O["bills"]},
+                    "party_outcomes": party_outcomes(cfg, {s["id"]: PARTY[s["caucus"]] for s in senators if s.get("caucus") in PARTY}),
                     "committee_bills": d["p6"]["bills"], "sponsors": {k: {"p0": v["score"].get("p0"), "d": v["score"].get("d")} for k, v in d["p6"]["sponsors"].items()}}
     return core, derived, engine_bills
 
