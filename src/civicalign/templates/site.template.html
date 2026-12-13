@@ -128,6 +128,16 @@ table.n{border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}table.n th,t
 .tip{position:absolute;background:var(--navy);color:#fff;font-size:12.5px;border-radius:7px;padding:4px 9px;transform:translate(-50%,-100%);white-space:nowrap;z-index:6;pointer-events:none}.tip:after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-4px;width:8px;height:8px;background:var(--navy);transform:rotate(45deg)}
 .axis{display:grid;grid-template-columns:110px minmax(0,1fr)}.axis .tk{position:relative;height:30px}.axis .tk span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap;top:6px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:12px 0}.stat div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.stat b{display:block;font:700 28px var(--serif);color:var(--navy)}.stat span{font-size:13px;color:var(--muted)}
+.prstage{margin:14px 0 4px}
+.prstage h3{font-size:15px;margin:0 0 6px}
+.prrow{display:grid;grid-template-columns:150px minmax(0,1fr) 170px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}
+.prrow .prl{display:flex;align-items:center;gap:7px;color:var(--ink)}
+.prrow .prl i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--pc);flex:none}
+.prrow .tr{display:block;background:var(--soft);border-radius:99px;height:12px;overflow:hidden}
+.prrow .tr i{display:block;height:12px;border-radius:99px;background:var(--pc);min-width:2px}
+.prrow .r{text-align:right;color:var(--muted);font-size:13px;white-space:nowrap}
+.prrow .r b{color:var(--navy);font-size:14px;margin-right:4px}
+@media (max-width:640px){.prstat{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.prstat>div{padding:10px}.prstat b{font-size:20px}.prstat span{font-size:11.5px;line-height:1.3;display:block}.prrow{grid-template-columns:110px minmax(0,1fr);row-gap:2px}.prrow .r{grid-column:2;text-align:left}}
 .bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}.bar i{display:block;height:10px;border-radius:99px;background:var(--navy);min-width:2px}.bar .tr{background:var(--soft);border-radius:99px}.bar .r{text-align:right;font-weight:600;color:var(--navy)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.sgrid a{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:10px;color:var(--ink)}.sgrid a:hover{background:var(--soft);text-decoration:none}.sgrid small{display:block;color:var(--muted)}
 /* voter navigation */
@@ -524,10 +534,38 @@ function vSenate(id){const S=D.senate,s=SEN[id];const W=S.wording;
    ${posLine(S.plain.p1,{refs:[{kind:"weighted",v:S.weighted.p1},{kind:"senate",v:S.median.p1}],label:"Average, each senator counted once"})}<p class="small muted">${esc(W.shift_detail)} The difference is ${esc(S.diff.pts)} points on the line (${esc(S.diff.d)} on Voteview's score). Population: ${esc(D.meta.population)}. The marker and its number show the plain average.</p><div class="note"><b>Compared with the national public: not available.</b> No definition of a national estimate has been chosen, and no validated method places survey answers on this scale.</div></div>
   <div class="card" id="outc"><h2 class="sec" style="margin-bottom:6px">Legislative Outcomes</h2><p class="small muted" style="margin-top:0">Senate bills (S.) only, from official bill records retrieved ${fmtDate(D.meta.latest_archive_retrieved)}. The groups show where a bill's sponsor sits on the voting scale. That describes the sponsor, not the content of the bill.</p>
    <div class="grid2 even" style="margin:0">${[["Passed the Senate","passed",S.passed],["Became law","enacted",S.enacted]].map(([t,k,o])=>`<div class="box"><div class="eyebrow">${t}</div><div class="big-n" style="margin:4px 0 10px">${esc(o.total.d)}</div>${[["LIBERAL_SPONSOR","Sponsor on the liberal side"],["CONSERVATIVE_SPONSOR","Sponsor on the conservative side"],["ZERO_SCORE_SPONSOR","Sponsor at Voteview's zero point"],["UNKNOWN","Sponsor's score unknown"]].filter(([g])=>o[g].v).map(([g,l])=>`<details class="plain" data-lazy="${later(()=>oBills(k,g))}"><summary>${l}: ${esc(o[g].d)}</summary><div class="fill"></div></details>`).join("")}</div>`).join("")}</div></div>
+  <div class="card" id="prates"><div class="loading">Loading legislative success by party…</div></div>
   <div class="card" id="patterns"><div class="loading">Loading voting patterns…</div></div>`;
   if($("#ssel"))combo($("#ssel"),{placeholder:"Search senators",label:"Select a senator",items:senItems().filter(i=>SEN[i.id].seated),pick:i=>go(`#/senate/${i.id}`)});
-  drawSpread(id);patterns()}
+  drawSpread(id);patterns();partyRates()}
 async function oBills(k,g){const E=await load("engine_bills");return(E.outcomes[k][g]||[]).map(id=>{const b=E.outcomes.bills[id];return`<div class="ivote"><b>${b.url?ext(b.url,b.label):esc(b.label)}</b> · ${esc(b.title)} <span class="muted small">${esc(b.sponsor)}${k=="enacted"?(b.law?`, Public Law ${esc(b.law)}`:", law number pending"):`, passed ${fmtDate(b.passed)}`}</span></div>`}).join("")}
+/* partyrates:start */
+// Legislative success by party (owner's definitions, Dec 2026): every Senate bill (S.) of this Congress, counted once under
+// its sponsor's party as the official record lists it; each rate's base is all the bills that party introduced.
+const PR_NAME={D:"Democrats",I:"Independents",R:"Republicans"},PR_ADJ={D:"Democratic",I:"Independent",R:"Republican"},
+  PR_CAUCUS={D:"Democratic caucus",R:"Republican caucus",I:"Independents (caucus not on record)"};
+const prN=n=>(+n).toLocaleString("en-US");
+const prPct=(n,d)=>d?`${(Math.round(1000*n/d)/10).toFixed(1)}%`:"–";
+const prMax=r=>Math.max(5,Math.ceil(100*r/5)*5);
+const prKeys=G=>Object.keys(G).sort((a,b)=>(PARTY_ORDER[a]??9)-(PARTY_ORDER[b]??9));
+function prRows(G,names,num,den,scale){return prKeys(G).map(k=>{const g=G[k],n=g[num],d=g[den],w=d&&scale?Math.min(100,(n*10000)/(d*scale)):0;
+  return`<div class="prrow ${esc(k)}"><span class="prl"><i></i>${esc(names[k]||k)}</span><span class="tr" role="img" aria-label="${esc(`${names[k]||k}: ${n} of ${d}, ${prPct(n,d)}`)}"><i style="width:${w.toFixed(2)}%"></i></span><span class="r"><b>${prPct(n,d)}</b>${prN(n)} of ${prN(d)}</span></div>`}).join("")}
+function prChart(G,names){const stages=[["reported","Reported by a Senate committee"],["passed","Passed the Senate"],["enacted","Became law"]];
+  const scale=prMax(Math.max(...prKeys(G).flatMap(k=>stages.map(([s])=>G[k].introduced?G[k][s]/G[k].introduced:0))));
+  return`${stages.map(([s,l])=>`<div class="prstage"><h3>${l}</h3>${prRows(G,names,s,"introduced",scale)}</div>`).join("")}
+  <p class="small muted" style="margin:6px 0 0">Bars run from 0 to ${scale}% of the bills each group introduced, on the same scale for every bar above.</p>
+  <div class="prstage" style="margin-top:18px"><h3>Of the bills a Senate committee reported, the share that passed the Senate</h3>${prRows(G,names,"reported_passed","reported",100)}</div>
+  <p class="small muted" style="margin:6px 0 0">A separate measure with a different base: only bills a committee reported. Bars run from 0 to 100%. A committee report isn't required to pass. Bills can reach a vote without one, for example when the Senate discharges a committee or takes a bill up directly. Passed the Senate with no committee report on record: ${prKeys(G).map(k=>`${esc(names[k]||k)} ${prN(G[k].passed_unreported)}`).join(", ")}.</p>`}
+function partyRatesHTML(P){const G=P.parties,iD=(P.independents_by_caucus||{}).D||0,iR=(P.independents_by_caucus||{}).R||0;
+  const intro=prKeys(G).map(k=>`<div class="${esc(k)}"><b>${prN(G[k].introduced)}</b><span>${esc(PR_ADJ[k]||k)} bills introduced · ${prN(G[k].sponsors)} ${G[k].sponsors==1?"sponsor":"sponsors"}</span></div>`).join("");
+  const moved=iD+iR?`${[iD?`${prN(iD)} with the Democrats`:"",iR?`${prN(iR)} with the Republicans`:""].filter(Boolean).join(" and ")}`:"";
+  return`<h2 class="sec" style="margin-bottom:6px">Legislative Success by Party</h2><p class="small muted" style="margin-top:0">All ${prN(P.total)} Senate bills (S.) introduced in the ${P.congress}th Congress so far (${fmtDate(P.first_introduced)} to ${fmtDate(P.last_introduced)}), from official bill records retrieved ${fmtDate(P.retrieved_at)}. Each bill is counted once, under its sponsor's party as the official record lists it. Every percentage uses all the bills that party's senators introduced as its base. The Congress is still in session, so recently introduced bills have had little time to move.</p>
+  <div class="stat prstat">${intro}</div>${prChart(G,PR_NAME)}
+  <details class="plain" style="margin-top:12px"><summary>Grouped by caucus (bills from independent senators counted with the party they caucus with${moved?`: ${moved}`:""})</summary>${prChart(P.caucus,PR_CAUCUS)}</details>
+  <div style="margin-top:12px">${prKeys(G).filter(k=>G[k].passed).map(k=>`<details class="plain" data-lazy="${later(()=>prBills(k))}"><summary>Bills from ${esc(PR_ADJ[k]||k)} sponsors that passed the Senate: ${prN(G[k].passed)} (${prN(G[k].enacted)} became law)</summary><div class="fill"></div></details>`).join("")}</div>`}
+/* partyrates:end */
+async function partyRates(){const E=await load("engine_bills");const h=$("#prates");if(!h)return;h.innerHTML=E.party_outcomes?partyRatesHTML(E.party_outcomes):`<h2 class="sec">Legislative Success by Party</h2><p class="muted">${NA}.</p>`}
+async function prBills(k){const E=await load("engine_bills"),P=E.party_outcomes.parties[k];return P.ids.passed.map(id=>{const b=E.outcomes.bills[id];if(!b)return`<div class="ivote"><b>${esc(id)}</b></div>`;return`<div class="ivote"><b>${b.url?ext(b.url,b.label):esc(b.label)}</b> · ${esc(b.title)} <span class="muted small">${esc(b.sponsor)}, passed ${fmtDate(b.passed)}${b.enacted?(b.law?`, became Public Law ${esc(b.law)}`:", signed into law, law number pending"):""}</span></div>`}).join("")}
 async function patterns(){const[X,cv]=await Promise.all([index(),load("committee_votes")]);const h=$("#patterns");if(!h)return;const c=(f,arr=X.votes)=>{const o={};for(const x of arr){const k=f(x);o[k]=(o[k]||0)+1}return Object.entries(o).sort((a,b)=>b[1]-a[1])};
   const tot=X.votes.length,first=X.votes[tot-1].date,last=X.votes[0].date,opp=v=>X.derived.parties[v.id]=="opposed",split=X.votes.filter(opp).length;
   const mt=(t)=>{const a=X.votes.filter(v=>v.measure_type==t);return[TYPE[t][0]+"s",a.length,a.filter(opp).length]};
