@@ -129,15 +129,16 @@ The owner's rules (2026-12-12):
 - **Courts:** a statement whose truth depends on judicial review, constitutionality or a court ruling needs judicial
   evidence. This checker can't search court decisions yet, so such statements are Unable to Verify and listed
   separately.
-- Same-page facts: an omission that another fact on the same bill page states in full doesn't lower the verdict,
-  if the words Claude copies from that fact really are in it. A fact that states only part of it (one of two
-  exceptions, say) doesn't cover it. Contradictions are always judged on the fact alone.
+- Same-page facts: an omission doesn't lower the verdict only if another fact on the same bill page accurately and
+  clearly explains every relevant missing condition, and the words Claude copies from that fact really are in it.
+  Partial coverage (one of two exceptions, say) isn't enough. Contradictions are always judged on the fact alone.
 - **Short definitions** (owner's rule, 2026-12-12): for each omission Claude says whether what is left out is a
   necessary condition (the statement misleads without it) or optional background. An accurate, concise
   plain-language definition that leaves out only optional background (dates, history, full legal scope the claim
   doesn't depend on) is supported, not an omission; any other statement missing only optional background is at most
-  a Minor Omission. An exception or condition the bill or law itself attaches to a rule is always a necessary
-  condition. The definition check is shown the claim, and judges a definition by whether a reader would
+  a Minor Omission. Every exception or condition the bill or law itself attaches to a rule is examined as a
+  necessary condition; whether leaving it out is Material or Minor depends on how much it changes the meaning (not
+  every missing exception is Material). The definition check is shown the claim, and judges a definition by whether a reader would
   misunderstand that claim without the missing part.
 
 | Verdict | Meaning |

@@ -162,9 +162,15 @@ class Regressions(unittest.TestCase):
         self.assertIn("optional_background", json.dumps(ai.DEFINE_SCHEMA))
         system = " ".join(ai.SYSTEM.split())
         self.assertIn("Leaving out optional background is never a material omission", system)
-        self.assertIn("an exception, condition or limit that the bill or law itself attaches to the rule a statement describes is a "
-                      "necessary condition, never optional background", system)
-        self.assertIn("A fact that states only part of it (for example one of two exceptions) doesn't cover it", system)
+        self.assertIn("every exception, condition or limit that the bill or law itself attaches to the rule a statement describes must be "
+                      "examined as a necessary condition", system)
+        self.assertIn("do not treat every missing exception as material", system)
+        self.assertIn("accurately and clearly explains every relevant omitted condition", system)
+        self.assertIn("Partial coverage is not enough", system)
+        # Owner's clarification (2026-12-12): a missing exception examined as a necessary condition can still be minor.
+        minor = statement("The rule covers every State.", "minor_omission", "begins on October 1 of each year", omitted="necessary_condition",
+                          significance="A narrow exception that changes little.")
+        self.assertEqual(ai.combine([main, minor], src)[0], MINOR_OMISSION)
 
     def test_the_definition_check_applies_the_same_rule(self):
         bg = {"statement": "A fiscal year is the federal budget year.", "kind": "background", "term": "fiscal year", "finding": "not_in_sources",

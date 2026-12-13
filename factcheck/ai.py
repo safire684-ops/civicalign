@@ -101,8 +101,11 @@ For each statement give one finding:
 For every omission set "omitted" to "necessary_condition" (the statement misleads without it) or
 "optional_background" (extra explanation or detail the statement doesn't depend on); otherwise "omitted" is "".
 Leaving out optional background is never a material omission: an accurate, concise plain-language definition that
-leaves out only optional background is supported. But an exception, condition or limit that the bill or law itself
-attaches to the rule a statement describes is a necessary condition, never optional background.
+leaves out only optional background is supported. But every exception, condition or limit that the bill or law
+itself attaches to the rule a statement describes must be examined as a necessary condition, never dismissed as
+optional background. Whether leaving it out is a material or a minor omission depends on how much it changes the
+statement's meaning: do not treat every missing exception as material (a narrow exception that changes little is
+minor).
 - "not_in_sources": the sources don't settle it either way. Never call a statement contradicted or incomplete just
   because the sources don't mention something.
 A "without_bill" statement may be supported by combining two sources even if neither states the conclusion, but
@@ -118,10 +121,11 @@ If the conclusion depends on anything the sources don't show, it is not_in_sourc
 Set "courts" to true if the statement's truth depends on judicial review, constitutionality or a court ruling (for
 example what courts may or may not review), not merely on which words a bill strikes or inserts.
 The site shows each claim together with other facts about the same bill. Before you record an omission, check those
-other facts [F1], [F2], ...: if one of them states the omitted condition or exception in full, still record the
-omission, but set "covered_by" to that fact's label and copy into "covered_words" the exact words of that fact that
-state it. A fact that states only part of it (for example one of two exceptions) doesn't cover it: leave "covered_by"
-"" and say in "significance" which part the page states.
+other facts [F1], [F2], ...: only if one of them accurately and clearly explains every relevant omitted condition or
+exception, still record the omission, but set "covered_by" to that fact's label and copy into "covered_words" the
+exact words of that fact that state it. Partial coverage is not enough: a fact that explains only part of it (for
+example one of two exceptions) doesn't cover it, so leave "covered_by" "" and say in "significance" which part the
+page states.
 Otherwise leave both "". Never use the other facts as evidence, and never excuse a contradiction with them.
 QUALIFYING WORDS: some claims list qualifying words the program found in the cited text next to the quoted words,
 [Q1], [Q2], ... (for example "Except as provided in this title", "unless", "subject to", "only if"). They often
