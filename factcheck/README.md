@@ -98,24 +98,50 @@ What Claude is shown for each claim (numbered sources S1, S2, ...):
 - for Federal Register documents and public laws, the document's opening (title, agency, dates).
 
 How a verdict is decided:
-- Claude splits the claim into every material statement (each number, date, body, condition, effect, attribution).
-  For each one it says: supported, contradicted, a material omission, a minor omission, or not in the sources. It
-  quotes the source word for word, and for problems explains their significance.
-- This program checks each quote really is in that source. If not, or if an omission's significance isn't given,
+- Claude splits the claim into every material statement (each number, date, body, condition, effect, attribution)
+  and says what kind each is:
+  - **legislative**: what a bill, law or rule says or does;
+  - **background**: a plain-language explanation of a term ("a fiscal year is the federal budget year");
+  - **without the bill**: what the law or rule would be if the bill failed.
+- For each one Claude says: supported, contradicted, a material omission, a minor omission, outdated (true when the
+  bill was considered, no longer true today), or not in the sources. It quotes the source word for word, and for
+  problems explains their significance.
+- This program checks each quote really is in that source. If not, or if a problem's significance isn't given,
   that statement counts as "not in the sources".
-- The program, not Claude, sets the verdict (owner's classification, 2026-12-12):
+
+The owner's rules (2026-12-12):
+- **Background explanations** the claim's sources don't settle are checked against official definitions: a U.S. Code
+  section or a government (.gov) page that Claude names and this program opens. If one supports the explanation it
+  counts as verified. If none does, it is "Background - Not Yet Verified": it doesn't fail an otherwise supported
+  claim, but the claim isn't Verified either, and it is listed separately for review.
+- **"Without this bill" statements** may be supported by combining two sources: the existing law or rule in the
+  right historical version and the bill's own text, both quoted word for word, with the reasoning that connects them.
+  Claude also checks the bill's official status, expiration dates and later amendments (today's U.S. Code), and says
+  what is in effect today, kept apart from what would have happened at the time. Such a statement is marked
+  "Supported by legislative and regulatory sources" and "Court decisions not checked".
+- **Courts:** a statement whose truth depends on judicial review, constitutionality or a court ruling needs judicial
+  evidence. This checker can't search court decisions yet, so such statements are Unable to Verify and listed
+  separately.
+- Same-page facts: an omission that another fact on the same bill page states doesn't lower the verdict, if the
+  words Claude copies from that fact really are in it. Contradictions are always judged on the fact alone.
 
 | Verdict | Meaning |
 |---|---|
 | **Potentially Incorrect** | A factual contradiction: the sources say otherwise, the claim overstates them, or credits the wrong body. |
 | **Material Omission** | It leaves out a condition that significantly changes the claim's meaning. |
+| **Outdated** | It was true when the bill was considered, but the sources show it no longer is (for example the bill became law). |
 | **Unable to Verify** | The sources don't give enough evidence for some statement (unsupported, not shown false). |
 | **Minor Omission** | It leaves out only a narrow exception that doesn't substantially change the overall meaning. |
+| **Background Not Yet Verified** | Every legislative statement is verified; a background explanation has no official support yet. |
+| **Supported by Legislative and Regulatory Sources** | Every statement is supported; a "without this bill" conclusion didn't include court decisions. |
 | **Verified** | Every material statement is supported by official evidence. A materially incomplete claim is never Verified. |
 
-If a claim has several problems, the verdict is the first in this table. Every statement's finding, evidence,
-source and significance is kept in the verdict file. Only "Verified" releases a held new claim. An omission of
-either kind keeps a new claim held until a person approves it.
+| **AI Review Disagreement — Human Review Required** | Two independent reviews reached different results. Both are kept and shown; the stricter is used only to order the human review. |
+
+Every claim is reviewed twice, independently (`ai.merge_reviews`). If a claim has several problems, the verdict is
+the first in this table. Every statement's finding, evidence,
+source, significance and reasoning is kept in the verdict file. Only "Verified" releases a held new claim; every
+other result keeps a new claim held until a person approves it.
 
 Verdicts are appended to `results/ai_verdicts.jsonl`. Review them, then commit them through a pull request. The
 next daily report shows them, and the site build uses them to release held claims.

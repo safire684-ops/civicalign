@@ -10,7 +10,7 @@ from factcheck import ai, issue, report
 from factcheck import evidence as E
 from factcheck import official as O
 from factcheck.text import Text
-from factcheck.model import CheckResult, INCORRECT, MATERIAL_OMISSION, MINOR, MINOR_OMISSION, MODERATE, SERIOUS, UNVERIFIABLE, VERIFIED
+from factcheck.model import BACKGROUND_PENDING, DISAGREEMENT, OUTDATED, CheckResult, LEGISLATIVE_ONLY, INCORRECT, MATERIAL_OMISSION, MINOR, MINOR_OMISSION, MODERATE, SERIOUS, UNVERIFIABLE, VERIFIED
 from factcheck.site import LIVE, load
 from factcheck.tests import fixtures as F
 
@@ -20,7 +20,8 @@ def V(n, *statements, summary=""):
     return {"id": n, "summary": summary, "statements": [
         {"statement": f"statement {i}", "finding": st[0], "evidence": st[1], "source": st[2] if len(st) > 2 else "S1",
          "problem": "wrong" if st[0] == "contradicted" else "",
-         "significance": "It changes who is covered." if st[0] in ("contradicted", "material_omission", "minor_omission") else ""}
+         "significance": "It changes who is covered." if st[0] in ("contradicted", "material_omission", "minor_omission") else "",
+         "covered_by": st[3] if len(st) > 3 else "", "covered_words": st[4] if len(st) > 4 else ""}
         for i, st in enumerate(statements, 1)]}
 
 
@@ -31,10 +32,10 @@ class AIStage(unittest.TestCase):
         self.site = load(LIVE, self.fetch)
         self.prompts = []
 
-    def ask(self, verdicts):
-        def fake(prompt, model=None):
+    def ask(self, verdicts, definitions=()):
+        def fake(prompt, model=None, system=None, schema=None):
             self.prompts.append(prompt)
-            return verdicts
+            return list(definitions) if system == ai.DEFINE_SYSTEM else verdicts
         return fake
 
     def rows(self):
@@ -84,6 +85,138 @@ class AIStage(unittest.TestCase):
         self.assertIn("didn't explain", checked[1]["note"])
         made_up = ai.combine(V(1, ok, ("material_omission", "except Hawaii"))["statements"], src)[0]
         self.assertEqual(made_up, UNVERIFIABLE, "an omission needs the omitted words from the source")
+
+    def test_an_omission_another_fact_on_the_page_states_doesnt_lower_the_verdict(self):
+        src = [{"label": "S1", "title": "", "url": "", "text": "Pay $5 to each State, except Alaska. Lasts 2 years."}]
+        page = [{"label": "F2", "claim": "Alaska gets nothing under the bill."}]
+        ok = ("supported", "Pay $5 to each State")
+        covered = ("material_omission", "except Alaska", "S1", "F2", "Alaska gets nothing")
+        status, checked = ai.combine(V(1, ok, covered)["statements"], src, page)
+        self.assertEqual(status, VERIFIED)
+        self.assertTrue(checked[1]["covered"])
+        self.assertIn("covered by F2 on the same page", ai._explain("", checked)[0])
+        made_up = ("material_omission", "except Alaska", "S1", "F2", "Alaska is excluded")
+        status, checked = ai.combine(V(1, ok, made_up)["statements"], src, page)
+        self.assertEqual(status, MATERIAL_OMISSION, "the covering words must really be in that fact")
+        self.assertIn("omission stands", checked[1]["note"])
+        wrong = ("contradicted", "Lasts 2 years", "S1", "F2", "Alaska gets nothing")
+        self.assertEqual(ai.combine(V(1, ok, wrong)["statements"], src, page)[0], INCORRECT, "contradictions are never excused")
+
+    def test_the_prompt_lists_the_pages_other_facts(self):
+        ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, limit=1, ask=self.ask([V(1, ("supported", "provide $5,000,000"))]))
+        self.assertIn("Other facts shown on the same bill page", self.prompts[0])
+        self.assertIn("[F2] It is the Example Act.", self.prompts[0])
+
+    SRC = [{"label": "S1", "title": "", "url": "", "role": "before", "text": "Each State gets $5. This section expires on September 30, 2030."},
+           {"label": "S2", "title": "", "url": "", "role": "bill", "text": "Section 7 is amended by striking \"$5\" and inserting \"$9\"."},
+           {"label": "S3", "title": "", "url": "", "role": "status", "text": "Became law: no public law is recorded for this bill."}]
+
+    @staticmethod
+    def W(finding="supported", evidence="Each State gets $5", **kw):
+        st = {"statement": "Without the bill, each State keeps getting $5.", "kind": "without_bill", "finding": finding,
+              "source": "S1", "evidence": evidence, "bill_source": "S2", "bill_evidence": 'striking "$5" and inserting "$9"',
+              "reasoning": "The law gives $5 and the bill is what would raise it.", "today": "The bill did not become law; $5 applies until 2030.",
+              "courts": False}
+        st.update(kw)
+        return st
+
+    def test_a_without_the_bill_statement_needs_the_old_law_the_bill_and_the_reasoning(self):
+        status, [st] = ai.combine([self.W()], self.SRC)
+        self.assertEqual(status, LEGISLATIVE_ONLY, "supported, but court decisions were not checked")
+        self.assertEqual(st["court_limitation"], ai.COURTS_NOT_CHECKED)
+        self.assertIn("Court decisions not checked", ai._explain("", [st])[0])
+        for broken, why in ((dict(bill_evidence=""), "the bill's own text"), (dict(bill_source="S1", bill_evidence="Each State gets $5"), "the bill's own text"),
+                            (dict(reasoning=""), "reasoning"), (dict(today=""), "in effect today"),
+                            (dict(source="S2", evidence='striking "$5"'), "existing law")):
+            status, [st] = ai.combine([self.W(**broken)], self.SRC)
+            self.assertEqual(status, UNVERIFIABLE, broken)
+            self.assertIn(why, st["note"])
+
+    def test_a_statement_that_depends_on_courts_needs_judicial_evidence(self):
+        status, [st] = ai.combine([self.W(courts=True)], self.SRC)
+        self.assertEqual(status, UNVERIFIABLE)
+        self.assertTrue(st["court_limitation"] is True and "judicial evidence" in st["note"])
+        status, _ = ai.combine([self.W(finding="contradicted", evidence="expires on September 30, 2030", courts=True,
+                                       problem="overstated", significance="It ends in 2030.")], self.SRC)
+        self.assertEqual(status, INCORRECT, "a contradiction found is still flagged")
+
+    def test_true_at_the_time_but_changed_since_is_outdated_not_incorrect(self):
+        st = {"statement": "Current law gives $5.", "kind": "legislative", "finding": "outdated", "source": "S2",
+              "evidence": 'striking "$5" and inserting "$9"', "significance": "The bill became law and raised it to $9."}
+        self.assertEqual(ai.combine([st], self.SRC)[0], OUTDATED)
+        self.assertEqual(ai.combine([dict(st, significance="")], self.SRC)[0], UNVERIFIABLE)
+
+    def test_long_documents_add_the_passages_sharing_the_claims_words(self):
+        doc = Text("filler text here. " * 600 + "California's Advanced Clean Trucks regulation requires manufacturers to sell "
+                   "zero-emission trucks as a rising percentage of their annual sales. " + "more filler. " * 600)
+        got = E.best_windows(doc, "Advanced Clean Trucks (zero-emission truck sales) rule", "filler text here.")
+        self.assertTrue(any("rising percentage" in g for g in got))
+
+    def test_old_law_excerpt_falls_back_to_the_passage_closest_to_the_quote(self):
+        old = Text("(a) General. " + "x " * 4000 + "(o)(3) Paragraph (2) shall not apply to an individual if the individual is under 18 or over 50 years of age. " + "y " * 4000)
+        ex = E.history_excerpt(old, [], "Paragraph (2) shall not apply to an individual if the individual is under 18, or over 65, years of age")
+        self.assertIn("over 50 years of age", ex)
+
+    def test_two_reviews_agree_or_the_disagreement_stays_visible(self):
+        first, second, out = (self.tmp.with_name(n) for n in ("r1.jsonl", "r2.jsonl", "merged.jsonl"))
+        ai.check(self.site, self.fetch, path=first, log=lambda *_: None, ask=self.ask([
+            V(1, ("supported", "provide $5,000,000")), V(2, ("supported", "may be cited as the")), V(3, ("supported", "provide $5,000,000"))]))
+        ai.check(self.site, self.fetch, path=second, log=lambda *_: None, ask=self.ask([
+            V(1, ("supported", "provide $5,000,000")), V(2, ("contradicted", "may be cited as the")), V(3, ("supported", "provide $5,000,000"))]))
+        tally = ai.merge_reviews(first, second, out)
+        self.assertEqual(tally, {VERIFIED: 2, DISAGREEMENT: 1, "only_once": 0})
+        by = {r["fact"]: r for r in map(json.loads, out.read_text().splitlines())}
+        self.assertEqual((by[1]["status"], by[1]["agreed"]), (VERIFIED, True))
+        self.assertEqual((by[2]["status"], by[2]["priority"]), (DISAGREEMENT, INCORRECT), "the stricter one only orders the review")
+        self.assertEqual([r["status"] for r in by[2]["reviews"]], [VERIFIED, INCORRECT], "both reviews are kept")
+        self.assertIn("Review 1: Verified", by[2]["reason"])
+        [r] = ai.recorded(self.site, out)
+        self.assertEqual([(f.status, f.severity) for f in r.findings], [(DISAGREEMENT, MODERATE)])
+
+    def test_evidence_in_another_source_is_relabelled(self):
+        status, [st] = ai.combine([{"statement": "x", "kind": "legislative", "finding": "supported", "source": "S3",
+                                    "evidence": "expires on September 30, 2030"}], self.SRC)
+        self.assertEqual((status, st["source"]), (VERIFIED, "S1"))
+        self.assertIn("these words are in S1", st["note"])
+
+    def test_background_explanations_are_checked_against_official_definitions(self):
+        bg = lambda: {"statement": "A fiscal year is the federal budget year.", "kind": "background", "term": "fiscal year",
+                      "finding": "not_in_sources", "source": "", "evidence": "", "where_defined": ["31 U.S.C. 1102", "http://example.com/x"]}
+        legit = {"statement": "Each State gets $5.", "kind": "legislative", "finding": "supported", "source": "S1", "evidence": "Each State gets $5"}
+        status, statements = ai.combine([legit, bg()], self.SRC)
+        self.assertEqual(status, BACKGROUND_PENDING, "an unverified explanation doesn't fail the claim, but it isn't Verified")
+        self.assertEqual(statements[1]["label"], "Background - Not Yet Verified")
+        page = Text("The fiscal year of the Treasury begins on October 1 of each year and ends on September 30 of the following year.")
+        opened = []
+        open_text = lambda u: opened.append(u) or page
+        for answer, want in (({"id": 1, "finding": "supported", "source": "D1", "evidence": "The fiscal year of the Treasury begins on October 1", "significance": ""}, VERIFIED),
+                             ({"id": 1, "finding": "contradicted", "source": "D1", "evidence": "begins on October 1", "significance": "Not a calendar year."}, INCORRECT),
+                             ({"id": 1, "finding": "supported", "source": "D1", "evidence": "made-up words", "significance": ""}, BACKGROUND_PENDING)):
+            _, statements = ai.combine([legit, bg()], self.SRC)
+            defs = ai.check_background(statements, open_text, self.ask([], [answer]), None)
+            status, statements = ai.combine(statements, self.SRC + defs)
+            self.assertEqual(status, want, answer)
+        self.assertEqual(statements[1]["label"], "Background - Not Yet Verified")
+        self.assertEqual(set(opened), {"https://www.govinfo.gov/link/uscode/31/1102?year=mostrecent&link-type=html"}, "only official places are opened")
+
+    def test_definition_places_must_be_official(self):
+        self.assertEqual(E.definition_url("7 U.S.C. 2012(t)"), "https://www.govinfo.gov/link/uscode/7/2012?year=mostrecent&link-type=html")
+        self.assertEqual(E.definition_url("https://www.fns.usda.gov/snap"), "https://www.fns.usda.gov/snap")
+        for bad in ("http://www.irs.gov/x", "https://irs.gov.example.com/x", "https://en.wikipedia.org/wiki/SNAP", "javascript:alert(1)"):
+            self.assertIsNone(E.definition_url(bad), bad)
+
+    def test_bill_status_and_long_document_passages(self):
+        xml = ("<billStatus><bill><laws><item><type>Public Law</type><number>119-5</number></item></laws>"
+               "<latestAction><actionDate>2025-04-10</actionDate><text>Became Public Law No: 119-5.</text></latestAction>"
+               "<actions><item><actionDate>2025-03-04</actionDate><text>Passed Senate.</text></item>"
+               "<item><actionDate>2025-04-10</actionDate><text>Became Public Law No: 119-5.</text></item></actions></bill></billStatus>")
+        t = E.status_text(xml, "H.J.Res. 25")
+        self.assertIn("Became law: Public Law 119-5.", t)
+        self.assertLess(t.index("2025-04-10: Became"), t.index("2025-03-04"), "newest first")
+        doc = Text("intro " * 2000 + "The Advanced Clean Trucks rule requires zero-emission sales. " + "tail " * 2000)
+        found = E.passages(doc, "EPA waived the Advanced Clean Trucks rule for $5 million.", "intro intro")
+        self.assertEqual(found[0][0], "Advanced Clean Trucks")
+        self.assertIn("zero-emission sales", found[0][1])
 
     def test_each_omission_is_documented_with_its_significance_and_evidence(self):
         ai.check(self.site, self.fetch, path=self.tmp, log=lambda *_: None, ask=self.ask([
@@ -162,7 +295,7 @@ class AIStage(unittest.TestCase):
         self.assertIn("shall not be subject to review", prompt)
         row = self.rows()[0]
         self.assertEqual(row["status"], INCORRECT)
-        self.assertEqual([s["label"] for s in row["sources"]], ["S1", "S2"])
+        self.assertEqual([(s["label"], s["role"]) for s in row["sources"]][:2], [("S1", "bill"), ("S2", "before")])
 
     def test_amended_laws_are_the_ones_a_section_amends(self):
         sec = ("(a) Section 36B(b)(3)(A) of the Internal Revenue Code of 1986 is amended by striking \"2025\". "

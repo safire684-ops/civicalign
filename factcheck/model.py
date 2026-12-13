@@ -13,7 +13,15 @@ UNVERIFIABLE = "Unable to Verify"
 # For AI-written claims (owner's decision, 2026-12-12), omissions are kept apart from factual contradictions:
 MATERIAL_OMISSION = "Material Omission"   # leaves out a condition that significantly changes the claim's meaning
 MINOR_OMISSION = "Minor Omission"         # leaves out a narrow exception that doesn't substantially change it
-STATUSES = (VERIFIED, INCORRECT, MATERIAL_OMISSION, OUTDATED, INCONSISTENT, UNVERIFIABLE, MINOR_OMISSION)
+# Every legislative statement is verified, but a plain-language background explanation has no official definition yet:
+BACKGROUND_PENDING = "Background Not Yet Verified"
+# Every statement is supported, but a "without this bill" conclusion rests on laws, rules and bill status only:
+# court decisions were not checked (owner's decision, 2026-12-12).
+LEGISLATIVE_ONLY = "Supported by Legislative and Regulatory Sources"
+# Two independent AI reviews of the same claim reached different results; both are kept (owner's decision, 2026-12-12).
+DISAGREEMENT = "AI Review Disagreement — Human Review Required"
+STATUSES = (VERIFIED, INCORRECT, MATERIAL_OMISSION, OUTDATED, INCONSISTENT, UNVERIFIABLE, MINOR_OMISSION,
+            BACKGROUND_PENDING, LEGISLATIVE_ONLY, DISAGREEMENT)
 
 # Serious factual errors are reviewed first: a wrong vote, count, score, party, state, seat or bill fact.
 SERIOUS, MODERATE, MINOR = "serious", "moderate", "minor"
