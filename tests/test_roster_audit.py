@@ -70,7 +70,8 @@ def test_a_term_cut_short_is_never_shown_as_ended_in_the_future():
     current = {"since": "2025-01-21", "term_start": "2026-11-04", "term_end": "2029-01-03", "how": "special-election"}
     assert BS.dates(person, current, "2026-12-11") == {"since": "2025-01-21", "term_start": "2026-11-04", "term_end": "2029-01-03", "left_early": False}
     body = TEMPLATE[TEMPLATE.index("const termText="):TEMPLATE.index("\n", TEMPLATE.index("const termText="))]
-    assert "No longer on the current roster. This term was scheduled to end" in body and "(official roster)" in body
+    assert "No longer on the current roster. This term was scheduled to end" in body
+    assert "(term dates from the unitedstates/congress-legislators roster)" in body and "official roster" not in body, "the roster file is not an official Senate source"
 
 
 def test_the_votes_behind_each_position_match_voteview(core):

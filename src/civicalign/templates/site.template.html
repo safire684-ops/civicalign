@@ -43,6 +43,12 @@ h2.sec{font-size:22px}.sec-head{display:flex;align-items:baseline;justify-conten
 .muted{color:var(--muted)}.small{font-size:13px}.nowrap{white-space:nowrap}
 .note{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--ink)}
 .caution{display:flex;gap:9px;align-items:flex-start;border-radius:10px;padding:11px 13px;font-size:13.5px;margin-top:8px}.caution .sym{flex:none;font-weight:700;line-height:1.4}
+.stbox{border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:13.5px;background:#fff}
+.stl{color:var(--amber);font-weight:700;white-space:nowrap}.stbox b{color:var(--navy)}.stbox .src{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+.vh{margin:2px 0 4px}.vhbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--soft);gap:1px;margin:6px 0 4px;max-width:360px}
+.vhbar span{display:block;height:100%}.vhY{background:var(--green)}.vhN{background:var(--red)}.vhP{background:var(--amber)}.vhNV{background:var(--faint)}
+.vhleg{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--ink)}.vhleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.kv details.plain{margin-top:6px}.kv details.plain summary{font-size:13px}
 .caution.red{background:var(--red-soft);color:#6e1a12;border-left:4px solid var(--red)}.caution.red b,.caution.red .sym{color:var(--red)}
 .caution.yellow{background:var(--amber-soft);color:#5e4100;border-left:4px solid var(--amber)}.caution.yellow b,.caution.yellow .sym{color:var(--amber)}
 .sd.cau{outline:2px dashed var(--navy);outline-offset:1px}
@@ -190,7 +196,7 @@ const pct=p=>Math.max(0,Math.min(100,+p));
 function posLine(p,{refs=[],number=true,legend=true,label="Position",blank=false,votes=null}={}){
   const has=p!=null&&p!==""&&!isNaN(+p),x=pct(p),al=x<6?"l":x>94?"r":"",line=" on a line from 0, most liberal, to 100, most conservative. 50 is Voteview's zero point.";
   const words=has?`${label} ${p}${line}`:blank?`A voting-position line${line}`:`${label}: ${NOSCORE.toLowerCase()}.`;
-  const based=has&&votes!=null?`Based on ${(+votes).toLocaleString("en-US")} recorded ${+votes==1?"vote":"votes"}`:"";
+  const based=has&&votes!=null?`Based on ${(+votes).toLocaleString("en-US")} ${+votes==1?"vote":"votes"} Voteview used`:"";
   return`<div class="pl" role="img" aria-label="${esc(words+(based?` ${based}.`:"")+refs.map(r=>` ${REF[r.kind]}: ${r.v}.`).join(""))}">`
    +(has&&number?`<span class="pl-n ${al}" style="left:${x}%">${esc(p)}</span>`:"")
    +`<div class="line ${has||blank?"":"off"}"><span class="z" style="left:50%"></span>${refs.map(r=>`<span class="t ${r.kind}" style="left:${pct(r.v)}%"></span>`).join("")}${has?`<span class="k" style="left:${x}%"></span>`:""}</div>`
@@ -198,16 +204,41 @@ function posLine(p,{refs=[],number=true,legend=true,label="Position",blank=false
    +(legend?`<div class="pl-lg" aria-hidden="true"><span><i></i>50: Voteview's zero point</span>${refs.map(r=>`<span><i class="t ${r.kind}"></i>${REF[r.kind]}: ${esc(r.v)}</span>`).join("")}${based?`<span>${based}</span>`:""}</div>`:"")+`</div>`}
 /* posline:end */
 /* How many recorded votes a position rests on (the cautions follow meta.voting_history). */
-const votesLine=s=>!s.votes?"":`Voteview's estimate uses ${s.votes.career.toLocaleString("en-US")} recorded ${s.votes.career==1?"vote":"votes"}${s.votes.career==s.votes.congress?" in this Congress":` across their time in Congress, ${s.votes.congress.toLocaleString("en-US")} of them in the Senate this Congress`}.`;
+const votesLine=s=>!s.votes?"":`Voteview's estimate uses ${s.votes.career.toLocaleString("en-US")} ${s.votes.career==1?"vote":"votes"}${s.votes.career==s.votes.congress?" in this Congress":` across their time in Congress, ${s.votes.congress.toLocaleString("en-US")} of them in the Senate this Congress`}.`;
 /* The voting-history display policy (meta.voting_history): red below 100 recorded votes, yellow below 300. Each caution
    has its own words and symbol, so colour is never the only signal. Display only: no calculation reads these. */
 const CAUTION={very_limited:{cls:"red",sym:"⚠",title:"Very limited voting history — this score may not be reliable yet.",short:"very limited voting history"},
   limited:{cls:"yellow",sym:"⚠",title:"Limited voting history — interpret cautiously.",short:"limited voting history"}};
 const cautionOf=s=>s&&s.votes&&CAUTION[s.votes.caution]||null;
 const limitedNote=s=>{const c=cautionOf(s);if(!c)return"";const n=s.votes.career;
-  return`<div class="caution ${c.cls}" role="note"><span class="sym" aria-hidden="true">${c.sym}</span><span><b>${c.title}</b> This score rests on ${n.toLocaleString("en-US")} recorded ${n==1?"vote":"votes"}. <a href="#/about/read">Why</a></span></div>`};
+  return`<div class="caution ${c.cls}" role="note"><span class="sym" aria-hidden="true">${c.sym}</span><span><b>${c.title}</b> This score rests on ${n.toLocaleString("en-US")} ${n==1?"vote":"votes"} Voteview used. <a href="#/about/read">Why</a></span></div>`};
 const soon=s=>s.seated&&s.term_end&&(Date.parse(s.term_end)-Date.parse(D.dates.snapshot))/864e5<=60;
-const termText=s=>!s.term_end?"Not in the floor-vote records yet":s.seated?`Current term ends ${fmtDate(s.term_end)}${s.term_start&&s.term_start!==s.since?`; it began ${fmtDate(s.term_start)}`:""} (official roster)`:s.left_early?`No longer on the current roster. This term was scheduled to end ${fmtDate(s.term_end)}.`:`Last recorded term ended ${fmtDate(s.term_end)}`;
+/* profile:start */
+// Status labels. "Not returning" and "Governor-elect" come only from the hand-entered, officially sourced record
+// (data/legislative/senator_status.json), never from a term end date. New this Congress = joined after it began.
+const congressStart=()=>`${1787+2*D.meta.congress}-01-03`;
+const STATUS={not_returning:["Not returning in 2027","Not returning"],governor_elect:["Governor-elect","Governor-elect"]};
+const isNew=s=>s.seated&&s.since&&s.since>congressStart();
+function statusChips(s){const c=[];
+  if(s.status)c.push(`<span class="chip warn">${STATUS[s.status.status][0]}</span>`);
+  else if(soon(s))c.push(`<span class="chip warn">Current term ends ${fmtDate(s.term_end)}</span>`);
+  if(isNew(s))c.push(`<span class="chip">Joined the Senate ${fmtDate(s.since)}</span>`);
+  return c.join(" ")}
+function statusBox(s){const r=s.status;if(!r)return"";
+  const head=r.status=="not_returning"?`Not returning in 2027.`:`Governor-elect.`;
+  return`<div class="stbox" role="note"><b>${head}</b> ${esc(r.basis)}<span class="src">Checked ${fmtDate(r.verified)} against ${r.sources.map(x=>ext(x.url,x.title)).join("; ")}.</span></div>`}
+// Two different counts, both shown: the Senate roll calls on this site this Congress (every position, including
+// Present and Not voting, and newer provisional roll calls), and Voteview's count of the votes behind the score.
+function votingRecord(s){const t=s.tally,all=t.Yea+t.Nay+t.Present+t["Not Voting"],yn=t.Yea+t.Nay,V=s.votes,n=x=>(+x).toLocaleString("en-US");
+  const seg=[["Yea","Yes","vhY"],["Nay","No","vhN"],["Present","Present","vhP"],["Not Voting","not voting","vhNV"]];
+  const bar=all?`<div class="vhbar" role="img" aria-label="${esc(seg.filter(([k])=>t[k]).map(([k,l])=>`${t[k]} ${l}`).join(", "))}">${seg.filter(([k])=>t[k]).map(([k,,c])=>`<span class="${c}" style="flex:${t[k]}"></span>`).join("")}</div>`:"";
+  const roll=`<div class="kv">${icon("tick")}<div><b>Senate roll calls this Congress: ${n(all)}</b>${bar}<span class="vhleg">${seg.map(([k,l,c])=>`<span><i class="${c}"></i>${n(t[k])} ${l}</span>`).join("")}</span>${s.tally_provisional?`<span class="small muted" style="display:block;margin-top:4px">Includes ${n(s.tally_provisional)} newer roll ${s.tally_provisional==1?"call":"calls"} marked Provisional (from Voteview, not yet in the main data files).</span>`:""}</div></div>`;
+  if(!V)return roll+`<div class="kv">${icon("senate")}<div><b>Votes behind the voting position</b><span>${NOSCORE}: Voteview hasn't published a score for this senator.</span></div></div>`;
+  const earlier=V.career>V.congress;
+  return roll+`<div class="kv">${icon("senate")}<div><b>Votes behind the voting position: ${n(V.career)}</b><span>Voteview's count of the votes it used to estimate the score${earlier?`, across all their time in Congress (House and Senate). ${n(V.congress)} of them are Senate votes this Congress.`:"."}</span>
+   <details class="plain"><summary>Why this differs from the roll-call total</summary><p class="small" style="margin:6px 0 0">The roll-call total counts every Senate roll call this Congress where ${esc(s.name)} had a recorded position: ${n(all)}, of which ${n(yn)} were Yes or No. Voteview counts only Yes and No votes, and leaves out roll calls that were nearly unanimous, because they don't help tell senators apart. So it used ${n(V.congress)} votes from this Congress${earlier?`, plus ${n(V.career-V.congress)} from earlier service, ${n(V.career)} in all`:""}. The caution thresholds use Voteview's count.</p></details></div></div>`}
+/* profile:end */
+const termText=s=>!s.term_end?"Not in the floor-vote records yet":s.seated?`Current term ends ${fmtDate(s.term_end)}${s.term_start&&s.term_start!==s.since?`; it began ${fmtDate(s.term_start)}`:""} (term dates from the unitedstates/congress-legislators roster)`:s.left_early?`No longer on the current roster. This term was scheduled to end ${fmtDate(s.term_end)}.`:`Last recorded term ended ${fmtDate(s.term_end)}`;
 const ICON={state:'<path d="M3 21h18M6 21V10l6-5 6 5v11M10 21v-6h4v6"/>',senate:'<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',com:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.500 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .6 3 2.700 3 6"/>',cal:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M8 3v5M16 3v5"/>',money:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M15 9.500c-1-1.500-5-1.500-5 .8s5 1.400 5 3.700-4 2.300-5 .8"/>',chart:'<path d="M4 18l5-6 4 3 6-8"/>',tick:'<circle cx="12" cy="12" r="8"/><path d="m8 12 3 3 5-6"/>',flag:'<path d="M5 21V4h13l-2 4 2 4H5"/>',gavel:'<path d="M5 21h9M14 4l6 6M10 8l6 6M12 6l6 6-3 3-6-6zM10.500 10.500 4 17"/>',doc:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/>'};
 const icon=k=>`<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg></span>`;
 const NA="Not available";
@@ -324,7 +355,7 @@ function vSenators(){const f=Object.fromEntries(SFILTERS.map(k=>[k,query()[k]||"
   ${D.senators.some(s=>!s.seated)?`<p class="small muted" style="margin:14px 8px 0">Also in the floor-vote records, not on the current roster: ${D.senators.filter(s=>!s.seated).map(s=>`<a href="#/senators/${s.id}">${esc(s.name)}</a>`).join(", ")}.</p>`:""}</div>`;mountSelect();
   const draw=()=>{const list=senatorList(D.senators,f),showPos=f.sort=="liberal"||f.sort=="conservative"||!!f.position;
     $("#scount").textContent=`Showing ${list.length} of ${seated.length} senators`;
-    $("#sgrid").innerHTML=list.map(s=>`<a href="#/senators/${s.id}">${photo(s)}<span>${esc(s.name)}<small>${esc(s.party)} · ${esc(s.state_name)}</small>${showPos?`<small class="pos">${s.position?`Position ${esc(s.position.p1)}${s.votes?` · ${s.votes.career.toLocaleString("en-US")} votes`:""}${cautionOf(s)?` · <b>${cautionOf(s).short}</b>`:""}`:`Position: ${NOSCORE.toLowerCase()}`}</small>`:""}</span></a>`).join("")||`<p class="muted">No senator matches these filters. <button type="button" class="reset" onclick="go('#/senators')">Reset</button></p>`;
+    $("#sgrid").innerHTML=list.map(s=>`<a href="#/senators/${s.id}">${photo(s)}<span>${esc(s.name)}<small>${esc(s.party)} · ${esc(s.state_name)}${s.status?` · <b class="stl">${STATUS[s.status.status][1]}</b>`:isNew(s)?` · New this Congress`:""}</small>${showPos?`<small class="pos">${s.position?`Position ${esc(s.position.p1)}${s.votes?` · ${s.votes.career.toLocaleString("en-US")} votes`:""}${cautionOf(s)?` · <b>${cautionOf(s).short}</b>`:""}`:`Position: ${NOSCORE.toLowerCase()}`}</small>`:""}</span></a>`).join("")||`<p class="muted">No senator matches these filters. <button type="button" class="reset" onclick="go('#/senators')">Reset</button></p>`;
     history.replaceState(null,"",withQuery("#/senators",{...f,sort:f.sort=="state"?"":f.sort}))};
   $$("#sf select").forEach(el=>el.onchange=()=>{f[el.dataset.f]=el.value;if(el.dataset.f=="region"&&f.state&&!seated.some(s=>s.state==f.state&&s.region==f.region))f.state="";if(el.dataset.f=="region")return vSenatorsKeep(f);draw()});
   $("#sreset").onclick=()=>go("#/senators");draw()}
@@ -333,7 +364,7 @@ function positionText(s){const p=s.position;return p&&p.p1?p.p1:null}
 async function vSenator(id,sub){const s=SEN[id];if(!s)return vMissing("That senator isn't in the data.");
   const med=D.senate.median,from=COM[query().from];
   $("#app").innerHTML=`${from?`<p><a href="#/committees/${esc(from.code)}">← Back to ${esc(from.name)}</a></p>`:""}${selectCard()}<div class="card profile">${photo(s,"big")}<div>
-   <div class="eyebrow">${s.seated?"Senator":"Not on the current roster"}${soon(s)?` · <span class="chip warn">Current term ends ${fmtDate(s.term_end)}</span>`:""}</div><h1 class="pname">${esc(s.name)} ${badge(s)}</h1><div class="muted">${s.seated?"United States Senator from ":"Voted in this Congress as a senator from "}${esc(s.state_name)}</div><p class="small" style="margin:6px 0 0"><a href="${withQuery("#/compare",{a:s.id})}">Compare with another senator →</a></p>
+   <div class="eyebrow" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${s.seated?"Senator":"Former senator · not on the current roster"} ${statusChips(s)}</div><h1 class="pname">${esc(s.name)} ${badge(s)}</h1><div class="muted">${s.seated?"United States Senator from ":"Voted in this Congress as a senator from "}${esc(s.state_name)}</div>${statusBox(s)}<p class="small" style="margin:6px 0 0"><a href="${withQuery("#/compare",{a:s.id})}">Compare with another senator →</a></p>
    <div class="rows"><div class="head eyebrow">At a glance</div>
    <details class="prow" open><summary class="pos">${icon("senate")}<div><h3>Voting position</h3><div class="small muted">${s.position?`${esc(s.side)}.`:`${NOSCORE}. Voteview hasn't published a position for this senator yet.`}</div>${posLine(s.position&&s.position.p1,{refs:[{kind:"senate",v:med.p1}],votes:s.votes&&s.votes.career})}${limitedNote(s)}</div><span class="chev"></span></summary>
      <div class="inner">${s.position?`<p style="margin-top:0">${esc(s.name)} sits at <b>${esc(s.position.p1)}</b> on a line from 0 (most liberal) to 100 (most conservative). It comes from Voteview's score of <b>${esc(s.position.d)}</b>, worked out from which senators vote together on roll calls. 50 is Voteview's zero point. ${votesLine(s)}</p><p>It describes a voting record compared with other senators. It isn't a grade, a percentage or a measure of agreement with anyone, and higher isn't better.</p><p class="small muted" style="margin-bottom:0">Measured ${fmtDate(D.meta.measurement_date)}. ${ext("https://voteview.com","Source: Voteview")} · <a href="#/senate/${s.id}">See it among all senators</a> · <a href="#/about/read">How to read this</a></p>`:""}</div></details>
@@ -343,7 +374,7 @@ async function vSenator(id,sub){const s=SEN[id];if(!s)return vMissing("That sena
    <div class="grid2"><div class="card"><h2 class="sec" style="margin-bottom:8px">Key Information</h2>
      <div class="kv">${icon("flag")}<div><b>State</b><span>${esc(s.state_name)}</span></div></div>
      <div class="kv">${icon("cal")}<div><b>${s.since?`In the Senate since ${yr(s.since)}`:"Start date not available"}</b><span>${termText(s)}</span></div></div>
-     <div class="kv">${icon("tick")}<div><b>Floor votes this Congress</b><span>${s.tally.Yea} Yes · ${s.tally.Nay} No · ${s.tally.Present} Present · ${s.tally["Not Voting"]} not voting</span></div></div>
+     ${votingRecord(s)}
      <div class="kv">${icon("money")}<div><b>Estimated Net Worth</b><span>${NA}: Senate financial disclosures report value ranges, not exact amounts, and aren't in our verified data yet. <a href="#/about/finances">Why</a></span></div></div>
      <div class="kv">${icon("chart")}<div><b>Stocks Held</b><span>${NA}: not in our verified data yet. <a href="#/about/finances">Why</a></span></div></div></div>
    <div class="card" id="votes"><div class="loading">Loading votes…</div></div></div>
@@ -572,7 +603,7 @@ function vAbout(anchor){const M=D.meta,L=M.legislative;const li=(a,b)=>`<li><b>$
   if(anchor){const a=document.getElementById(anchor);a&&a.scrollIntoView()}}
 function howToRead(){return`<ul style="margin:0;padding-left:18px">
    <li><b>Voting position.</b> A place on a line from 0 (most liberal) to 100 (most conservative), from Voteview's score. Voteview works it out from which senators vote together on roll calls. 50 is Voteview's zero point, and a tick marks the Senate's midpoint. It isn't a grade, a percentage or a measure of agreement, and higher isn't better.</li>
-   <li><b>Voting history.</b> Each score shows how many recorded votes Voteview's estimate uses, counted across a member's whole time in Congress, House and Senate, as Voteview's scores are. CivicAlign's display policy:
+   <li><b>Voting history.</b> Each score shows how many votes Voteview's estimate uses, counted across a member's whole time in Congress, House and Senate, as Voteview's scores are. Voteview counts only Yes and No votes and leaves out nearly unanimous roll calls, so this is usually a little lower than the profile's count of Senate roll calls, which also includes Present, Not voting and newer provisional roll calls. CivicAlign's display policy:
      <ul style="margin:4px 0;padding-left:18px">
       <li>fewer than ${D.meta.voting_history.very_limited_below} votes: the score with a red caution, “Very limited voting history — this score may not be reliable yet.”</li>
       <li>${D.meta.voting_history.very_limited_below} to ${D.meta.voting_history.limited_below - 1} votes: the score with a yellow caution, “Limited voting history — interpret cautiously.”</li>

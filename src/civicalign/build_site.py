@@ -216,6 +216,34 @@ def recorded_votes(cfg: Config) -> dict[str, dict]:
     return out
 
 
+STATUS_KINDS = ("not_returning", "governor_elect")
+
+
+def senator_status(cfg: Config, seated: dict[str, dict], today: str) -> dict[str, dict]:
+    """Hand-entered upcoming status changes (data/legislative/senator_status.json), officially sourced and dated.
+    Shown only for a senator on the current roster in the record's state; nothing is inferred from a term end date."""
+    path = L.root(cfg).parent / "senator_status.json"
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    sources = data["sources"]
+    for k, s in sources.items():
+        if not re.match(r"https://([a-z]+\.)*senate\.gov/", s["url"]):
+            raise BP.BuildError(f"senator status source {k} is not an official Senate page: {s['url']}")
+    out = {}
+    for sid, r in data["senators"].items():
+        if r["status"] not in STATUS_KINDS:
+            raise BP.BuildError(f"senator status for {sid}: unknown status {r['status']!r}")
+        if not r.get("verified") or r["verified"] > today or not r.get("sources") or any(x not in sources for x in r["sources"]):
+            raise BP.BuildError(f"senator status for {sid} needs a check date (not in the future) and official sources")
+        s = seated.get(sid)
+        if s is None or s["state"] != r["state"]:
+            continue        # no longer seated (or moved): the record has done its job
+        out[sid] = {k: r[k] for k in ("status", "successor", "takes_office", "basis", "verified")} | \
+                   {"sources": [sources[x] for x in r["sources"]]}
+    return out
+
+
 def dates(person: dict, current: dict | None, today: str) -> dict:
     """Senate service dates: a seated senator's from the current roster (the drop can predate a special election);
     anyone else's from the drop, noting a term that was scheduled to run past today but the roster no longer lists."""
@@ -350,6 +378,14 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
             "votes": counted.get(s["id"]) if pos else None,
             "side": DS.side_label(v), "position": pos, "committees": sorted(on.get(s["id"], []), key=lambda c: c["name"]), "tally": tally[s["id"]],
             "public": {k: e[k] for k in ("state_public_estimate", "state_on_senator_scale", "distance")} if e else None})
+    status = senator_status(cfg, {s["id"]: s for s in senators if s["seated"]}, today)
+    provisional = {}
+    for m in extra["positions"].values():
+        for sid in m:
+            provisional[sid] = provisional.get(sid, 0) + 1
+    for s in senators:
+        s["status"] = status.get(s["id"])
+        s["tally_provisional"] = provisional.get(s["id"], 0)
     senators.sort(key=lambda x: (x["last"], x["name"]))
 
     # ---- committees: Engine B's cards with their verified members ----
