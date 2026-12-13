@@ -136,10 +136,10 @@ def report(cfg: Config = DEFAULT, today: date | None = None) -> dict:
             drop_ends = {s["id"]: max((t["end"] for t in s["terms"]), default=None) for s in L.load(cfg)["senators"]} \
                 if any((p / "MANIFEST.json").exists() for p in L.root(cfg).glob("*")) else {}
             used = [f"{r['name']}'s last day ({r['term_end']})" for r in recs["service_end"].values()] + \
-                   [f"{r['name']} on {code}" for code, ms in SR.committee_additions(cfg, listed, seated, today.isoformat()).items()
+                   [f"{r['name']} on the {r.get('committee', code)} committee" for code, ms in SR.committee_additions(cfg, listed, seated, today.isoformat()).items()
                     for r in (recs["committee_members"][code][m["bioguide"]] for m in ms)]
             done = SR.retired(cfg, listed, seated, drop_ends, today.isoformat())
-            old = [f"{r['name']} on {code} (checked {r['verified']})" for code, ms in recs["committee_members"].items() for sid, r in ms.items()
+            old = [f"{r['name']} on the {r.get('committee', code)} committee (checked {r['verified']})" for code, ms in recs["committee_members"].items() for sid, r in ms.items()
                    if sid in seated and sid not in {m.get("bioguide") for m in listed.get(code, [])}
                    and (today - date.fromisoformat(r["verified"])).days > CORRECTION_RECHECK_DAYS]
             if done or old:

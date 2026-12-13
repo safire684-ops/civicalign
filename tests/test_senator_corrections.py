@@ -137,4 +137,4 @@ def test_the_health_report_names_the_corrections_in_use():
     from civicalign import health as H
     items = {i["code"]: i for i in H.report()["items"]}
     item = items["senator_corrections"]
-    assert item["level"] == "ok" and "Alan Armstrong's last day (2026-11-30)" in item["text"] and "Kevin Hern on SSHR" in item["text"]
+    assert item["level"] == "ok" and "Alan Armstrong's last day (2026-11-30)" in item["text"] and "Kevin Hern on the Health, Education, Labor, and Pensions committee" in item["text"] and "SSHR" not in item["text"]

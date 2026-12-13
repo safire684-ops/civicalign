@@ -98,7 +98,7 @@ def retired(cfg: Config, listed: dict[str, list[dict]], seated: set[str], terms_
     data, out = load(cfg, today), []
     for code, members in data["committee_members"].items():
         have = {m.get("bioguide") for m in listed.get(code, [])}
-        out += [f"{r['name']} on {code}: " + ("the community roster now lists them" if sid in have else "no longer seated")
+        out += [f"{r['name']} on the {r.get('committee', code)} committee: " + ("the community roster now lists them" if sid in have else "no longer seated")
                 for sid, r in members.items() if sid in have or sid not in seated]
     out += [f"{r['name']}'s last day: the legislative files now agree" for sid, r in data["service_end"].items() if terms_end.get(sid) == r["term_end"]]
     return out
