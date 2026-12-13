@@ -176,7 +176,9 @@ def test_the_data_alert_names_the_failed_snapshot_check():
     assert ALERT.problems("success", None, [{"check": "stale", "detail": "from an earlier run"}]) == []
 
 
-def test_the_departures_file_starts_empty_and_says_to_use_official_sources_only():
+def test_every_departure_record_names_an_official_source_and_who_confirmed_it():
     body = json.loads((ROOT / "data" / "legislative" / "roster_departures.json").read_text())
-    assert body["departures"] == []
     assert "official source" in body["note"] and "never from news reports" in body["note"]
+    for d in body["departures"]:
+        assert S.BIOGUIDE.match(d["bioguide"]) and d["left_on"] and d["confirmed_by"], d
+        assert d["official_source"].startswith("https://"), d

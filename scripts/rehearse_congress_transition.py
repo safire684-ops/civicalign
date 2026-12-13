@@ -127,7 +127,7 @@ def changeover(root: Path) -> dict:
         t = p["terms"][-1]
         b = f"Z9{n:05d}"
         newcomers.append(b)
-        kept.append({"id": {"bioguide": b}, "name": {"first": "Test", "last": f"Newcomer{n}", "official_full": f"Test Newcomer{n}"}, "bio": {},
+        kept.append({"id": {"bioguide": b}, "name": {"first": "Test", "last": f"Arrival{n}", "official_full": f"Test Arrival{n}"}, "bio": {},
                      "terms": [{"type": "sen", "start": BOUNDARY, "end": NEXT_END, "state": t["state"], "party": t["party"]}]})
     save_roster(root, kept)
     return {"left": sorted(p["id"]["bioguide"] for p in leaving), "vacated": sorted(p["id"]["bioguide"] for p in vacated),
@@ -202,7 +202,7 @@ def first_120th_rows(root: Path, bioguides: list[str]) -> None:
         # Voteview gives a legislator one first-dimension score for a whole career, so a continuing senator's 120th row
         # repeats it; a new senator gets their first score. The 120th vote count (12) differs from every 119th count.
         row.update(congress="120", chamber="Senate", bioguide_id=b, nominate_number_of_votes="12", icpsr=(old or {}).get("icpsr") or str(99000 + n),
-                   **({} if old else {"nominate_dim1": f"{0.5 - 0.01 * n:.3f}", "bioname": f"NEWCOMER{n}, Test"}))
+                   **({} if old else {"nominate_dim1": f"{0.5 - 0.01 * n:.3f}", "bioname": f"ARRIVAL{n}, Test"}))
         extra.append(row)
     with path.open("a", newline="") as fh:
         csv.DictWriter(fh, fieldnames=header).writerows(extra)
@@ -345,7 +345,10 @@ def main() -> int:
         r = run(dest, "-m", VERIFY)
         failed = [] if r.returncode == 0 else [l.strip() for l in r.stdout.splitlines() if l.strip().startswith("FAIL")] or ["verify failed"]
         failed = failed or full_run(dest, False)
-        if not failed and after is not None:
+        career, caution = [], []
+        if after is None:
+            failed.append("no January 3 site to compare with (jan3_changeover failed)")
+        if not failed:
             later = summary(dest)
             # The position, this Congress's vote count and the tally must not move. The career total is defined as
             # every recorded vote in Voteview's member file (METHODOLOGY.md), so it grows when Voteview adds the 120th's
