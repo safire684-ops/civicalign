@@ -25,10 +25,21 @@ BINDING_SCHEMA = "civicalign.binding/1.0"
 
 
 def lis_to_bioguide(cfg: Config) -> dict[str, str]:
-    """LIS id -> bioguide for every CURRENT senator, from the roster's own ids."""
+    """LIS id -> bioguide for every CURRENT senator, from the roster's own ids, plus every senator who left after an
+    accepted daily check recorded their id (data/legislative/roster_accepted.json, "former"). A current senator's id
+    always wins; an id claimed by two people is left out, so it stays unmapped and fails the member check."""
     people = json.loads(cfg.roster_json.read_text())
-    return {p["id"]["lis"]: p["id"]["bioguide"] for p in people
-            if p["terms"][-1]["type"] == "sen" and p["id"].get("lis")}
+    out = {p["id"]["lis"]: p["id"]["bioguide"] for p in people
+           if p["terms"][-1]["type"] == "sen" and p["id"].get("lis")}
+    if cfg.accepted_roster_json.exists():
+        former = json.loads(cfg.accepted_roster_json.read_text()).get("former", {})
+        seated = set(out.values())
+        claims: dict[str, set[str]] = {}
+        for b, e in former.items():
+            if e.get("lis") and b not in seated:
+                claims.setdefault(e["lis"], set()).add(b)
+        out.update({lis: next(iter(bs)) for lis, bs in claims.items() if len(bs) == 1 and lis not in out})
+    return out
 
 
 def _norm_name(s: str) -> str:

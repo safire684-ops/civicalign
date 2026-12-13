@@ -17,6 +17,8 @@ from pathlib import Path
 
 TITLE = "CivicAlign data alert"
 HEALTH = Path(__file__).resolve().parent.parent / "data" / "processed" / "health.json"
+# Written by the snapshot check (civicalign.agents.verify) when it stops a run, so the alert says which check failed.
+SNAPSHOT_FAILED = HEALTH.parent / "snapshot_checks_failed.json"
 
 
 # Warnings that also open the alert: stale legislative data goes unnoticed otherwise, because the
@@ -24,10 +26,11 @@ HEALTH = Path(__file__).resolve().parent.parent / "data" / "processed" / "health
 ALERT_ON_WARN = ("drop_age",)
 
 
-def problems(job_status: str, health: dict | None) -> list[str]:
+def problems(job_status: str, health: dict | None, snapshot_failed: list[dict] | None = None) -> list[str]:
     out = []
     if job_status != "success":
         out.append(f"The daily update ended with status: {job_status}. The last verified site is still published.")
+        out += [f"Snapshot check failed: {f['check']}: {f['detail']}" for f in snapshot_failed or []]
     items = (health or {}).get("items", [])
     out += [i["text"] for i in items if i["level"] == "error"]
     stale = [i["text"] for i in items if i["level"] == "warn" and i.get("code") in ALERT_ON_WARN]
@@ -100,7 +103,8 @@ def main() -> int:
         found, source = [line for line in a.watch_failed.splitlines() if line.strip()], "monitor"
     else:
         health = json.loads(HEALTH.read_text()) if HEALTH.exists() else None
-        found, source = problems(a.job_status, health), "daily"
+        failed = json.loads(SNAPSHOT_FAILED.read_text()) if SNAPSHOT_FAILED.exists() else None
+        found, source = problems(a.job_status, health, failed), "daily"
     print("data alert:", apply(found, os.environ.get("RUN_URL", ""), source=source))
     return 0
 

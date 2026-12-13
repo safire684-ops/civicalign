@@ -129,6 +129,16 @@ class Config:
     def roster_json(self) -> Path:
         return self.raw_dir / "legislators-current.json"
 
+    # The roster the last accepted daily check saw (written by agents/verify.py, committed only when every gate passes),
+    # and the official records that confirm a senator left before their term ended (added by a person).
+    @property
+    def accepted_roster_json(self) -> Path:
+        return self.raw_dir.parent / "legislative" / "roster_accepted.json"
+
+    @property
+    def departures_json(self) -> Path:
+        return self.raw_dir.parent / "legislative" / "roster_departures.json"
+
     @property
     def committees_json(self) -> Path:
         return self.raw_dir / "committee-membership-current.json"

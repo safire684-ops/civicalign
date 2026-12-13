@@ -11,21 +11,52 @@ The 120th Congress begins at noon on January 3, 2027. Two different things happe
 
 ## What happens automatically on January 3
 
-The daily update keeps running on the 119th Congress's data with the new roster. It was rehearsed against a
-changeover roster with three departures, three new senators with no Voteview record yet, one vacant seat and an
-out-of-date committee file. Every step, every test and every supervisor check passed:
+The daily update keeps running on the 119th Congress's data with the new roster. Before it builds anything, the
+snapshot check (`civicalign.agents.verify`, with the seat and vote checks in `agents/seats.py`) asks precise questions
+about each senator and each roll call. It no longer asks for a fixed number of scored senators: the old "at least 80
+scored" rule would have stopped every update after January 3, when about 18 seats change hands and a vacancy or two
+takes the count below 80.
 
-| Change | What the site does |
-|---|---|
-| A senator leaves | Listed under "not on the current roster", with every vote kept. Their profile says their term ended (or "No longer on the current roster" if it was cut short). |
-| A new senator is sworn in | Listed as a current senator, with term dates from the roster. No Voteview score yet: shown as "Not enough voting data", never as an empty, estimated or borrowed number. Once Voteview publishes a score, the voting-history display policy applies: a red caution on 1–99 career votes, a yellow caution on 100–299, and none from 300. Their photo appears once an official one is published, with initials until then. |
-| A returning senator starts a new term | The new term dates appear the day the roster records them. |
-| A seat is vacant | Allowed. The update checks that every state still has one or two senators and that no more than five seats are empty. More than that looks like a broken file, and the last good site stays up. |
-| Committee lists still name departed senators | Committees show only seated senators. Until the Senate reorganizes its committees, the snapshot check reports how many listed members are no longer seated. Someone listed who never sat in this Congress still stops the update. |
+| Change | What the check does | What the site does |
+|---|---|---|
+| A senator's term ends and they leave | Allowed: the last accepted roster shows their term ended. | Listed under "not on the current roster", with every vote and their score kept. |
+| A senator leaves before their term ends (death, resignation, an appointment ended by an election) | **Stops the update** until an official record confirms it (see below). The roster file alone is never enough. | The last good site stays up. |
+| A new senator is sworn in | Allowed: fewer than 30 roll calls since they took their seat. Their votes must still be recorded on every roll call held since. | Listed as a current senator. No Voteview score yet: "Not enough voting data", never an empty, estimated or borrowed number, and no caution. Once Voteview publishes a 119th-Congress score, the voting-history display policy applies unchanged (red caution on 1–99 career votes, yellow on 100–299). |
+| A returning senator starts a new term | Allowed. Their state must not change. | The new term dates appear the day the roster records them. |
+| A seat is vacant | Allowed, up to five, with one or two senators in every state. | The weighted average follows the documented rule. |
+| The roster source hasn't caught up (it still shows terms that ended) | **Stops the update.** A special-election term past its estimated end is only reported: it lasts until the winner is sworn in. | The last good site stays up. |
+| The roster lists someone before their term starts | **Stops the update.** | The last good site stays up. |
+| A seated senator's vote is missing from a roll call held after they took their seat, a roll-call number is missing, or a roll call records fewer than 95 senators | **Stops the update.** | The last good site stays up. |
+| More than two senators have a full voting record but no score | **Stops the update** (the member file looks broken). One or two is reported as "awaiting Voteview's estimate". | — |
+| Committee lists still name departed senators | Reported. Someone listed who never sat in this Congress **stops the update**. | Committees show only seated senators. |
+| Voteview publishes 120th-Congress rows | Nothing changes until the deliberate switch. | Positions, this Congress's vote counts, averages and medians stay the 119th's. Career vote totals count every recorded vote in Voteview's member file (the documented definition), so they grow when the 120th's votes are added. |
+
+When a check stops the update, nothing is rebuilt or published, the accepted roster doesn't move, and the data alert
+issue names the check that failed and why.
+
+### Confirming an early departure (the one step that needs a person)
+
+`data/legislative/roster_departures.json` holds the official records that confirm a senator left before their term
+ended. It starts empty. Add a line only from an official source (senate.gov, a governor's or state election office's
+record, or the Congressional Record), never from news reports:
+
+```json
+{"bioguide": "X000000", "name": "...", "state": "XX", "left_on": "YYYY-MM-DD", "reason": "resigned",
+ "official_source": "https://...", "confirmed_by": "...", "confirmed_on": "YYYY-MM-DD"}
+```
+
+### Matching departed senators' past votes
+
+The official Senate vote records name senators by their Senate (LIS) id. The pipeline matches those ids through the
+roster, so a departed senator's id would be lost when they leave the roster, and matching by name fails on everyday
+first names ("Mitch", "Tommy", "Dan", "Tom"). The rehearsal found this would have marked 58 verified votes as failed on
+January 3 and stopped the update. The accepted roster (`data/legislative/roster_accepted.json`, written by the check
+and committed only when the whole run passes) now keeps each departed senator's id, so their past votes stay matched
+exactly. It needs at least one accepted daily run before January 3 to record the ids.
 
 **Watch during the first week:**
 - The [data alert issue](https://github.com/safire684-ops/civicalign/issues?q=%22CivicAlign+data+alert%22) and each daily run's "Data checks" summary.
-- Vacancies are reported in the snapshot verification step.
+- New senators, vacancies and senators awaiting a score are listed in the snapshot check's output.
 - If a run fails, the last good site stays published and the alert says why.
 
 ## What stays on the 119th until the switch
@@ -84,10 +115,23 @@ visitors reach the 119th once the site shows the 120th:
 
 ## Rehearsing again
 
-`scripts/rehearse_congress_transition.py` copies the working tree to a scratch folder and edits its roster like a
-changeover: three departures replaced by test senators with no Voteview record, plus one vacancy. It then runs every
-pipeline step, the tests and the supervisor there, and nothing is published. Run it with fresh data shortly before
-January 3:
+`scripts/rehearse_congress_transition.py` runs nine scenarios, each on its own scratch copy of the working tree and its
+verified snapshot. Nothing is published. Each scenario states in advance whether the update must continue or stop, and
+which check must stop it:
+
+| Scenario | Expected |
+|---|---|
+| December 31, nothing changes | continues |
+| January 3, before 120th data exists: terms end and senators are replaced by new ones with no votes, the rest start new terms, a special-election seat changes hands, two vacancies with confirmed departures, committee lists still naming departed senators | continues; departed senators keep their votes and scores; new senators unscored; continuing senators' scores unchanged |
+| Days later, Voteview adds 120th-Congress rows | continues; every position, average and median unchanged |
+| Two seats empty with no official record of the departures | stops |
+| A continuing senator vanishes from the roster | stops |
+| January 4, roster source still showing the 119th Senate | stops |
+| A committee lists someone who never sat in this Congress | stops |
+| A senator's vote is missing from a roll call | stops |
+| A roll call is missing from the roll-call file | stops |
+
+Run it with fresh data shortly before January 3 (it takes about 15 minutes with the test suite):
 
 ```
 PYTHONPATH=src python scripts/rehearse_congress_transition.py /tmp/civicalign-rehearsal

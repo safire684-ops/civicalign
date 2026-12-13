@@ -1,0 +1,4 @@
+{
+ "note": "Official records confirming that a senator left before their term ended (death, resignation, an appointment ended by an election, or expulsion). The daily check (agents/verify.py) won't accept a roster that drops a senator early until a line here confirms it. Add one only from an official source (senate.gov, a governor's or state election office's record, or the Congressional Record), never from news reports. Fields: bioguide, name, state, left_on (YYYY-MM-DD), reason, official_source (https URL), confirmed_by, confirmed_on.",
+ "departures": []
+}
