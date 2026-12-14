@@ -138,3 +138,24 @@ def test_the_health_report_names_the_corrections_in_use():
     items = {i["code"]: i for i in H.report()["items"]}
     item = items["senator_corrections"]
     assert item["level"] == "ok" and "Alan Armstrong's last day (2026-11-30)" in item["text"] and "Kevin Hern on the Health, Education, Labor, and Pensions committee" in item["text"] and "SSHR" not in item["text"]
+
+
+def test_the_midpoint_moved_because_membership_changed_not_any_score(core, record):
+    """Every senator's score on the site is Voteview's, and Hern's own score is the one in the member file; the HELP
+    midpoint differs from the 22-member median only because Hern is counted."""
+    import csv
+    raw = {}
+    with DEFAULT.members_csv.open() as fh:
+        for r in csv.DictReader(fh):
+            if r["congress"] == str(DEFAULT.congress) and r["chamber"] == "Senate" and r["nominate_dim1"]:
+                raw[r["bioguide_id"]] = float(r["nominate_dim1"])
+    by = {s["id"]: s for s in core["senators"]}
+    for sid, s in by.items():
+        if s["position"]:
+            assert s["position"]["v"] == pytest.approx(raw[sid]), sid
+    c = next(c for c in core["committees"] if c["code"] == "SSHR")
+    others = sorted(by[m["id"]]["position"]["v"] for m in c["members"] if m["id"] != HERN and by[m["id"]]["position"])
+    n = len(others)
+    without = others[n // 2] if n % 2 else (others[n // 2 - 1] + others[n // 2]) / 2
+    assert c["committee_median"]["v"] != pytest.approx(without), "the midpoint moved only by counting Hern"
+    assert "membership list was corrected" in record["committee_members"]["SSHR"][HERN]["effect"]

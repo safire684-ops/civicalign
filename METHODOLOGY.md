@@ -508,8 +508,15 @@ the same name and state, Voteview's list of who could vote on that roll call set
     list him on that committee, so it retires itself when the roster catches up; the health report then says it can be
     removed, and asks for a recheck by hand if it is still in use after 30 days. The Senate also lists him on Indian
     Affairs, which isn't shown because the site lists standing committees only.
-  The committee midpoint rule is unchanged (the median of the seated members with a score); with Hern counted, the
-  committee has 23 members instead of 22.
+  Hern's membership was checked twice on December 13, 2026, the date of the data snapshot, against both official pages.
+  The Senate pages don't show when he was assigned, so, as for every membership, the stored date is the date CivicAlign
+  observed him on the official list, not an appointment date.
+  **Effect on the committee midpoint (approved by the owner, December 13, 2026).** The midpoint of the Health,
+  Education, Labor, and Pensions committee moves from 47.4 to 56.2 on the site's 0-100 scale (−0.051 to 0.124 on
+  Voteview's scale) because its membership list was corrected: it now counts 23 seated members instead of 22. No
+  senator's voting score changed, and the calculation is unchanged: the midpoint is still the median of the committee's
+  seated members with a score. With 22 members it was the average of the two middle members; with Hern (0.677) it is
+  the 12th of 23.
 - **Votes behind a position:** for each senator the site shows how many votes Voteview's DW-NOMINATE estimate
   uses, summed over every Congress and chamber in Voteview's member file. DW-NOMINATE places House and Senate members on
   one scale, so a new senator who served in the House has those votes behind their position too. Voteview counts only
