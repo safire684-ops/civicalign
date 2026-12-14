@@ -15,7 +15,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a records site argues by its records; the thermometer opens Senators and every reading keeps its source and date beside it */
 /* Hallmark · user: the bubbles float and the scale fades blue to red (the user's words, over Darkroom's "nothing else moves" and data-viz's "no gradients in marks"); portraits stay black and white so blue and red belong to the scale */
 /* Hallmark · waive 39b · a chart mark, one bubble per senator on one scale, each a link with a focus ring · a 44px bubble per senator would overlap its neighbours on the thermometer and stop reading as a scale; on a coarse pointer the bubbles take no taps and the list opens pages */
-/* Hallmark · waive 49b · the status box's and the background's source links · each is the exact title of the official page or record a fact was copied from (data, not a label), so it stays whole and wraps the way a citation does */
+/* Hallmark · waive 49b · the status box's, the background's and the net worth card's source links · each is the exact title of the official page or record a fact was copied from (data, not a label), so it stays whole and wraps the way a citation does */
 /* Hallmark · dropped spread, spaxis · the user asked for the Senate as a Whole picture as the thermometer: the four party rows became the thermometer with a party switch, the selected-senator panel kept */
 /* Hallmark · user: the Senators page is the search and the list; the thermometer lives on Senate as a Whole, with the team's reference figures (D.anchors) as dashed marks left of the glass */
 /* Hallmark · reworded "CivicAlign" to "50degrees" · the user renamed the site; the page file and its URL keep the old name */
@@ -30,6 +30,8 @@
 /* Hallmark · user: the owner's December features (voting-history cautions, status labels, the voting record, party vote charts, success by party, cosponsors) restyled in Darkroom; both caution levels stay amber, told apart by fill, words and the ⚠ mark, because blue and red mean left and right on this site; a caution's dashed ring marks a bubble or a list photo by shape */
 /* Hallmark · finish-review: subagent · 7 findings · 6 resolved 1 partial (phone: the figure still comes before the filters, now 1,540px down, was about 2,000) · gap: loading, empty and error states not captured · answered F21 F25 · both in pages this redesign kept as they were (the compare heading levels, the about table) */
 /* Hallmark · user: a senator's background (Dec 13): fact rows with each row's source, and a career line; Senate is solid ink, House is outlined and other years are muted, so blue and red keep meaning left and right */
+/* Hallmark · user: net worth (Dec 13): the estimate never without its range, report year and method; a strip of every senator on one scale, this senator amber with the range under it, the rest muted, a table twin, and the largest holdings by value band */
+/* Hallmark · user: what a committee handles (Dec 14): one plain line a person approved, then its paragraph of Senate Rule XXV word for word, the subjects in columns, the rule's own footnotes on later changes, and the source */
 :root{
 color-scheme:dark;
 --space-3xs:2px;--space-2xs:4px;--space-xs:8px;--space-sm:12px;--space-md:16px;--space-lg:24px;--space-xl:40px;--space-2xl:64px;--space-3xl:96px;
@@ -379,6 +381,43 @@ main p{max-width:68ch}.datanote .chip{margin-right:var(--space-2xs)}
 .cl__axis{position:relative;height:1.5em;border-top:1px solid var(--color-rule);font-size:var(--text-xs);color:var(--color-muted);font-variant-numeric:tabular-nums}
 .cl__axis span{position:absolute;top:var(--space-3xs);transform:translateX(-50%);white-space:nowrap}.cl__axis span.l{transform:none}.cl__axis span.r{transform:translateX(-100%)}
 .cl figcaption{display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);margin-top:var(--space-xs);font-size:var(--text-xs);color:var(--color-muted)}.cl__key{display:inline-block;width:18px;height:10px;margin-right:var(--space-xs);vertical-align:middle}
+.worth h2.sec{margin-bottom:var(--space-md)}.worth details:not([open])>:not(summary){display:none}
+.worth__head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-xs) var(--space-lg);align-items:baseline;margin-bottom:var(--space-lg)}
+.worth__n{margin:0;font:300 var(--text-4xl)/1 var(--font-display);color:var(--color-ink);white-space:nowrap}
+.worth__how{margin:0;max-width:60ch;font-size:var(--text-sm);color:var(--color-ink-2)}
+.ws{position:relative;margin:0 0 var(--space-sm);max-width:960px;padding-top:1.7em}
+.ws__me{position:absolute;top:0;transform:translateX(-50%);font-size:var(--text-xs);color:var(--color-ink);white-space:nowrap}.ws__me.l{transform:none}.ws__me.r{transform:translateX(-100%)}
+.ws__plot{position:relative;min-height:40px;cursor:pointer;border-bottom:1px solid var(--color-rule);touch-action:manipulation}
+.ws__plot:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px}
+.ws__grid{position:absolute;top:0;bottom:0;width:1px;background:var(--color-rule)}
+.ws__dot{position:absolute;width:8px;height:8px;transform:translateX(-50%);border-radius:50%;background:var(--color-muted);box-shadow:0 0 0 2px var(--color-paper)}
+.ws__dot.is-open{background:var(--color-paper);box-shadow:inset 0 0 0 1.5px var(--color-muted),0 0 0 2px var(--color-paper)}
+.ws__dot.is-me{width:12px;height:12px;transform:translate(-50%,calc(-1 * var(--space-3xs)));background:var(--color-accent);z-index:1}
+.ws__dot.is-me.is-open{background:var(--color-paper);box-shadow:inset 0 0 0 2px var(--color-accent),0 0 0 2px var(--color-paper)}
+.ws__dot.is-hot{outline:2px solid var(--color-ink);outline-offset:1px;z-index:2}
+.ws__tip{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 8px));padding:var(--space-2xs) var(--space-xs);background:var(--color-paper-4);border:1px solid var(--color-rule);font-size:var(--text-xs);white-space:nowrap;pointer-events:none}
+.ws__tip.l{transform:translate(-8px,calc(-100% - 8px))}.ws__tip.r{transform:translate(calc(-100% + 8px),calc(-100% - 8px))}
+.ws__tip b{display:block;font-weight:600;color:var(--color-ink)}.ws__tip span{color:var(--color-muted)}
+.ws__range{position:relative;height:12px;margin-top:var(--space-2xs)}.ws__range i{position:absolute;top:5px;height:2px;background:var(--color-accent)}
+.ws__range i::before,.ws__range i::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--color-accent)}.ws__range i::before{left:0}.ws__range i::after{right:0}.ws__range.is-open i::after{display:none}
+.ws__axis{position:relative;height:1.5em;font-size:var(--text-xs);color:var(--color-muted);font-variant-numeric:tabular-nums}.ws__axis span{position:absolute;top:var(--space-3xs);transform:translateX(-50%);white-space:nowrap}
+.ws figcaption{margin-top:var(--space-xs);font-size:var(--text-xs);color:var(--color-muted);max-width:90ch}
+.ws__table{margin:0 0 var(--space-md)}.ws__table tr.is-me td{color:var(--color-ink);background:var(--color-paper-3)}
+.worth__h{font:500 var(--text-md)/1.4 var(--font-body);text-transform:none;letter-spacing:0;margin:var(--space-lg) 0 var(--space-xs);color:var(--color-ink)}
+.hold{list-style:none;margin:0;padding:0;max-width:960px}.hold li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--space-md);padding:var(--space-xs) 0;border-top:1px solid var(--color-rule)}
+.hold__name{overflow-wrap:anywhere;min-width:0;color:var(--color-ink)}.hold__kind{grid-column:1;font-size:var(--text-xs);color:var(--color-muted)}.hold__v{grid-column:2;grid-row:1/span 2;align-self:center;font-size:var(--text-sm);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.jur{margin:var(--space-md) 0 var(--space-lg);padding-top:var(--space-md);border-top:1px solid var(--color-rule);max-width:960px}.jur details:not([open])>:not(summary){display:none}
+.jur__h{font:500 var(--text-md)/1.4 var(--font-body);text-transform:none;letter-spacing:0;margin:0 0 var(--space-xs);color:var(--color-ink)}
+.jur__also{font:500 var(--text-sm)/1.4 var(--font-body);text-transform:none;letter-spacing:0;margin:var(--space-md) 0 var(--space-2xs);color:var(--color-ink)}
+.jur__sum{margin:0 0 var(--space-3xs);max-width:65ch;font-size:var(--text-md);line-height:1.5;color:var(--color-ink)}
+.jur__by{margin:0 0 var(--space-md);font-size:var(--text-xs);color:var(--color-muted)}
+.jur__lead{margin:0 0 var(--space-xs);font-size:var(--text-sm);color:var(--color-ink-2)}
+.jur__list{columns:3 15rem;column-gap:var(--space-lg);margin:0;padding:0;list-style:none}.jur__list li{break-inside:avoid;padding:var(--space-2xs) 0;font-size:var(--text-sm);color:var(--color-ink)}
+.jur details.plain{margin-top:var(--space-2xs)}
+.jur__rule{margin:0 0 var(--space-xs);max-width:75ch;font-size:var(--text-sm);color:var(--color-ink-2)}
+.jur__duty{margin:0 0 var(--space-sm);padding-left:var(--space-md);max-width:75ch;font-size:var(--text-sm);color:var(--color-ink-2)}.jur__duty li{margin:var(--space-3xs) 0}
+@media (max-width:640px){.worth__head{grid-template-columns:minmax(0,1fr)}.worth__n{font-size:var(--text-3xl);white-space:normal}.hold li{grid-template-columns:minmax(0,1fr)}.hold__v{grid-column:1;grid-row:auto;align-self:start}}
 @media (max-width:640px){.bio__row{grid-template-columns:minmax(0,1fr)}.cl__lane{grid-template-columns:64px minmax(0,1fr);gap:var(--space-xs)}}
 @media (max-width:1100px){.profile{grid-template-columns:160px minmax(0,1fr)}.ph.big{width:160px;height:200px}.sen-therm{grid-column:1/-1}.sen-therm .thermo{height:480px}}
 @media (max-width:980px){:root{--gutter:24px;--gap-columns:24px}.grid2,.grid2.even,.sen-top{grid-template-columns:minmax(0,1fr)}.top-in{flex-wrap:wrap;gap:var(--space-xs) var(--space-md);padding:var(--space-sm) var(--gutter)}.gsearch{order:3;flex:1 1 100%;margin:0 0 var(--space-xs)}nav.main{order:4;flex:1 1 100%;flex-wrap:wrap;overflow-x:visible;gap:0 var(--space-md);min-height:40px}nav.main a{min-height:40px}header.top{position:static}.thermo{height:600px}.sen-top{grid-template-rows:auto}.sen-top.senate-top{grid-template-areas:"pick" "fig" "sel" "about" "note"}}
@@ -760,7 +799,75 @@ function bioCard(s){const b=s.bio;
   const el=of("elections");
   return`<div class="card bio"><h2 class="sec">Background</h2>${careerLine(b)}<div class="bio__rows">${BIO_ROWS.map(row).join("")}</div>
    ${el.length?`<details class="plain"><summary>Elections, as the Congressional Directory lists them</summary><ul>${el.map(li).join("")}</ul></details>`:""}${b.gaps.length?`<p class="small muted">${b.gaps.map(esc).join(" ")}</p>`:""}</div>`}
+// Net worth and largest holdings from the Senate's yearly financial disclosure reports, as Senate Files adds up their
+// value bands (financials.json). The estimate, the middle of the range, never shows without the range, year and method.
+const finance=()=>load("financials").then(f=>f&&f.entries&&Object.keys(f.entries).length?f:null,()=>null);
+const money=t=>{const m=String(t||"").trim().replace(/\+$/,"").match(/^([−-])?\$([\d.,]+)([KMB]?)$/);if(!m)return null;
+  const v=parseFloat(m[2].replace(/,/g,""))*({K:1e3,M:1e6,B:1e9}[m[3]]||1);return m[1]?-v:v};
+function worthOf(e){const p=String(e&&e.net_worth||"").split(/\s+[–-]\s+/);if(p.length!=2)return null;
+  const a=money(p[0]),z=money(p[1]);if(a==null||z==null)return null;const open=/\+\s*$/.test(p[1]);
+  return{lo:p[0].trim(),hi:p[1].trim().replace(/\+$/,""),a,z,open,est:open?null:(a+z)/2,at:open?(a>0?a:null):(a+z)/2}}
+// An estimate rounds; a floor ("at least") never rounds up.
+const sayMoney=(v,floor)=>{const n=Math.abs(v),s=v<0?"−":"",r=(x,d)=>(floor?Math.floor(x*10**d+1e-9)/10**d:x).toFixed(d);
+  return n>=1e9?`${s}$${r(n/1e9,1)} billion`:n>=1e6?`${s}$${r(n/1e6,n>=1e8&&!floor?0:1)} million`:n>=1e3?`${s}$${(+r(n/1e3,0)).toLocaleString("en-US")},000`:`${s}$${r(n,0)}`};
+const shortMoney=v=>{const n=Math.abs(v),s=v<0?"−":"";return n>=1e9?`${s}$${(n/1e9).toFixed(1)}B`:n>=1e6?`${s}$${(n/1e6).toFixed(1)}M`:n>=1e3?`${s}$${Math.round(n/1e3)}K`:`${s}$${Math.round(n)}`};
+const figure=w=>w.open?`at least ${shortMoney(w.a)}`:`about ${shortMoney(w.est)}`;
+// The strip's scale stretches small sums and squeezes large ones (inverse hyperbolic sine): near $0 it is even, and
+// past $1M each step is ten times the last, so senators who owe more than they own still have a place on it.
+const WS={lo:Math.asinh(-40),hi:Math.asinh(2e4)},wsX=v=>Math.max(0,Math.min(100,(Math.asinh(v/1e5)-WS.lo)/(WS.hi-WS.lo)*100));
+const WS_TICKS=[[-1e6,"−$1M"],[0,"$0"],[1e6,"$1M"],[1e7,"$10M"],[1e8,"$100M"],[1e9,"$1B"]];
+let WS_P=[];
+const HELD={Self:"held by the senator",Spouse:"held by the spouse",Joint:"held jointly"};
+const held=o=>HELD[o]||(/child/i.test(o)?"held by a dependent child":`held by: ${o}`);
+const band=r=>/[–-]\s*—\s*$/.test(r)?"over "+r.replace(/\s*[–-]\s*—\s*$/,""):String(r).replace(/\s+[–-]\s+/," to ");
+function worthCard(s,F){if(!F)return"";const e=F.entries[s.id],w=worthOf(e),name=esc(s.name);
+  const P=WS_P=D.senators.filter(x=>x.seated).map(x=>({s:x,e:F.entries[x.id],w:worthOf(F.entries[x.id])})).filter(p=>p.w&&p.w.at!=null).sort((m,k)=>m.w.at-k.w.at);
+  const me=P.find(p=>p.s.id==s.id),out=D.senators.filter(x=>x.seated&&!P.some(p=>p.s.id==x.id));
+  const report=e?`${name}'s ${esc(e.year)} yearly report`:"";
+  const head=!w?`<p class="muted">Senate Files has no e-filed yearly report for ${name}. The Senate's official site lists every report a senator has filed.</p>`
+   :`<div class="worth__head"><p class="worth__n">${w.open?(w.a>0?`at least ${sayMoney(w.a,true)}`:"No estimate"):`about ${sayMoney(w.est)}`}</p><p class="worth__how">${w.open
+     ?`${report} puts at least one holding in a band with no upper limit, so its range has no top and no middle to estimate from. The least it allows is ${esc(w.lo)}.`
+     :`The middle of the range ${report} allows: at least ${esc(w.lo)}, at most ${esc(w.hi)}. The report gives each asset and debt as a value band, so no exact figure exists.`}
+     It counts a spouse's and dependent children's holdings and leaves out the family's own home.</p></div>`;
+  const mark=me?(()=>{const x=wsX(me.w.at);return`<span class="ws__me${x<15?" l":x>85?" r":""}" style="left:${x.toFixed(2)}%">${name}, ${figure(me.w)}</span>`})():"";
+  const range=me?`<div class="ws__range${me.w.open?" is-open":""}" aria-hidden="true"><i style="left:${wsX(me.w.a).toFixed(2)}%;width:${((me.w.open?100:wsX(me.w.z))-wsX(me.w.a)).toFixed(2)}%"></i></div>`:"";
+  const below=me?P.filter(p=>p.w.at<me.w.at).length:0;
+  const strip=`<figure class="ws">${mark}<div class="ws__plot" tabindex="0" aria-describedby="ws-cap" aria-label="Estimated net worth of ${P.length} senators${me?`, with ${name} at ${figure(me.w)}, above ${below} of them`:""}. Arrow keys move from senator to senator, Enter opens one, and the table below has every figure.">
+    ${WS_TICKS.map(([v])=>`<i class="ws__grid" style="left:${wsX(v).toFixed(2)}%"></i>`).join("")}<div class="ws__dots"></div><div class="ws__tip" hidden></div></div>${range}
+    <div class="ws__axis" aria-hidden="true">${WS_TICKS.map(([v,l])=>`<span style="left:${wsX(v).toFixed(2)}%">${l}</span>`).join("")}</div>
+    <figcaption id="ws-cap">Each dot is a senator's estimate from their latest yearly report${me?`, and the range under the strip is ${name}'s`:""}. A hollow dot's range has no top, so it sits at its lowest value.${out.length?` Not on it, with no e-filed yearly report in the source: ${out.map(x=>esc(x.name)).join(", ")}.`:""}</figcaption>
+    <p class="sr" aria-live="polite" id="ws-live"></p></figure>`;
+  const table=`<details class="plain ws__table"><summary>All ${P.length} senators as a table</summary><div class="tablewrap"><table class="n"><thead><tr><th>Senator</th><th class="r">Report</th><th class="r">Lowest</th><th class="r">Highest</th><th class="r">Estimate</th></tr></thead><tbody>${[...P].reverse().map(p=>`<tr${p.s.id==s.id?' class="is-me"':""}><td><a href="#/senators/${p.s.id}">${esc(p.s.name)}</a></td><td class="r">${esc(p.e.year)}</td><td class="r nowrap">${esc(p.w.lo)}</td><td class="r nowrap">${p.w.open?"no top":esc(p.w.hi)}</td><td class="r nowrap">${figure(p.w)}</td></tr>`).join("")}</tbody></table></div></details>`;
+  const H=e?(e.largest||[...(e.stocks||[]),...(e.other_holdings||[])].sort((m,k)=>(money(String(k.range).split(/\s+[–-]\s+/)[0])||0)-(money(String(m.range).split(/\s+[–-]\s+/)[0])||0))):[];
+  const item=h=>`<li><span class="hold__name">${esc(h.name)}</span><span class="hold__kind">${esc(h.kind.charAt(0)+h.kind.slice(1).toLowerCase())}${h.owner?`, ${esc(held(h.owner))}`:""}</span><span class="hold__v">${esc(band(h.range))}</span></li>`;
+  const hold=H.length?`<h3 class="worth__h">Largest holdings</h3><ol class="hold">${H.slice(0,5).map(item).join("")}</ol>${H.length>5?`<details class="plain"><summary>Show the next ${H.length-5}</summary><ol class="hold" start="6">${H.slice(5).map(item).join("")}</ol></details>`:""}
+    <p class="small muted">By the value band on the ${esc(e.year)} report, as Senate Files lists them.${H.some(h=>/blind trust/i.test(h.name))?" A blind trust doesn't list what it holds.":""} A trade since the report can change them.</p>`:"";
+  const src=`<p class="bio__src">${e?`Source: ${ext(e.profile_url||`https://senatefiles.org/senator/${s.id}`,`Senate Files, ${s.name}`)}, which adds up the value bands on the Senate's yearly financial disclosure reports${F.checked_utc?`, checked ${fmtDate(F.checked_utc)}`:""}${e.filed?`; this report was filed ${esc(e.filed)}`:""}. `:""}The official reports: ${ext("https://efdsearch.senate.gov/search/","Senate Electronic Financial Disclosures")}, which asks readers to accept limits on how they may be used.</p>`;
+  return`<div class="card worth" id="worth"><h2 class="sec">Net worth and holdings</h2>${head}${P.length?strip+table:""}${hold}${src}</div>`}
+function mountWorth(sid){const plot=$(".ws__plot");if(!plot)return;const P=WS_P,W=plot.clientWidth||600,gap=12/W*100,RH=11,rows={};
+  const fits=(r,x)=>!(rows[r]||[]).some(y=>Math.abs(y-x)<gap);
+  for(const p of[...P].sort((m,k)=>(k.s.id==sid)-(m.s.id==sid))){const x=wsX(p.w.at);let r=0;for(let k=0;;k++){r=k%2?(k+1)/2:-k/2;if(fits(r,x))break}(rows[r]=rows[r]||[]).push(x);p.x=x;p.r=r}
+  const top=Math.max(...P.map(p=>p.r)),bot=Math.min(...P.map(p=>p.r)),y=p=>(top-p.r)*RH+6;
+  plot.style.height=`${(top-bot+1)*RH+12}px`;
+  $(".ws__dots",plot).innerHTML=P.map(p=>`<i class="ws__dot${p.s.id==sid?" is-me":""}${p.w.open?" is-open":""}" style="left:${p.x.toFixed(2)}%;top:${y(p)}px"></i>`).join("");
+  const dots=$$(".ws__dot",plot),tip=$(".ws__tip",plot),live=$("#ws-live");let cur=-1;
+  const show=(i,say)=>{const p=P[i];if(!p)return;cur=i;const b=document.createElement("b"),n=document.createElement("span");
+    b.textContent=figure(p.w);n.textContent=`${p.s.name}, ${p.s.state_name}, ${p.e.year} report`;tip.replaceChildren(b,n);tip.hidden=false;
+    tip.style.left=`${p.x}%`;tip.style.top=`${y(p)}px`;tip.classList.toggle("l",p.x<15);tip.classList.toggle("r",p.x>85);
+    dots.forEach((d,j)=>d.classList.toggle("is-hot",j==i));if(say&&live)live.textContent=`${b.textContent}: ${n.textContent}`};
+  const hide=()=>{tip.hidden=true;dots.forEach(d=>d.classList.remove("is-hot"))};
+  const near=ev=>{const b=plot.getBoundingClientRect();let best=-1,d=48*48;P.forEach((p,i)=>{const dx=p.x*.01*b.width-(ev.clientX-b.left),dy=y(p)+5-(ev.clientY-b.top);if(dx*dx+dy*dy<d){d=dx*dx+dy*dy;best=i}});return best};
+  const open=i=>{location.hash=`#/senators/${P[i].s.id}`};
+  plot.addEventListener("pointermove",ev=>{if(ev.pointerType=="touch")return;const i=near(ev);i<0?hide():show(i)});
+  plot.addEventListener("pointerleave",()=>{if(document.activeElement!==plot)hide()});
+  plot.addEventListener("click",ev=>{const i=near(ev);if(i<0)return;if(ev.pointerType=="touch"&&cur!=i)return show(i);open(i)});
+  plot.addEventListener("focus",()=>{if(plot.matches(":focus-visible"))show(cur>=0?cur:Math.max(0,P.findIndex(p=>p.s.id==sid)),true)});
+  plot.addEventListener("blur",hide);
+  plot.addEventListener("keydown",ev=>{const k={ArrowLeft:-1,ArrowRight:1}[ev.key];
+    if(k||ev.key=="Home"||ev.key=="End"){ev.preventDefault();show(k?Math.max(0,Math.min(P.length-1,(cur<0?0:cur)+k)):ev.key=="Home"?0:P.length-1,true)}
+    else if(ev.key=="Enter"&&cur>=0)open(cur)})}
 async function vSenator(id,sub){const s=SEN[id];if(!s)return vMissing("That senator isn't in the data.");
+  const FIN=await finance();if(route().join("/")!==`senators/${id}${sub?"/"+sub:""}`)return;
   const med=D.senate.median,from=COM[query().from];
   $("#app").innerHTML=`${from?`<p><a href="#/committees/${esc(from.code)}">← Back to ${esc(from.name)}</a></p>`:""}${selectCard()}<div class="card profile">${photo(s,"big")}<div>
    <h1 class="pname">${esc(s.name)} ${badge(s)}</h1><div class="muted">${s.seated?"United States Senator from ":"Former senator, not on the current roster. Voted in this Congress as a senator from "}${esc(s.state_name)}</div>${statusChips(s)?`<p class="pchips">${statusChips(s)}</p>`:""}${statusBox(s)}<p class="small" style="margin:8px 0 0"><a href="${withQuery("#/compare",{a:s.id})}">Compare with another senator</a></p>
@@ -770,15 +877,15 @@ async function vSenator(id,sub){const s=SEN[id];if(!s)return vMissing("That sena
    <details class="prow"><summary>${icon("com")}<div><h3>Committees</h3><div class="small muted">${s.committees.length?`Serves on ${s.committees.length} standing ${s.committees.length==1?"committee":"committees"}.`:"No committee seat in the membership record."}</div></div><span class="big-n">${s.committees.length}</span><span class="chev"></span></summary>
      <div class="inner">${s.committees.length?`<div class="links" style="flex-direction:column;gap:4px">${s.committees.map(c=>`<span><a href="#/committees/${c.code}/${s.id}">${esc(c.name)}</a>${c.title?` <span class="chip">${esc(c.title)}</span>`:""}</span>`).join("")}</div>`:"<span class='muted'>None recorded.</span>"}<p class="small muted" style="margin-bottom:0">Membership observed ${fmtDate(D.meta.committee_observed)}.</p></div></details>
    </div><details class="plain" id="howto"><summary>How to read this profile</summary><div class="small">${howToRead()}</div></details></div>${s.position?senTherm(s):""}</div>
-   ${bioCard(s)}<div class="grid2"><div class="card"><h2 class="sec" style="margin-bottom:8px">Key Information</h2>
+   ${bioCard(s)}${worthCard(s,FIN)}<div class="grid2"><div class="card"><h2 class="sec" style="margin-bottom:8px">Key Information</h2>
      <div class="kv">${icon("flag")}<div><b>State</b><span>${esc(s.state_name)}</span></div></div>
      <div class="kv">${icon("cal")}<div><b>${s.since?`In the Senate since ${yr(s.since)}`:"Start date not available"}</b><span>${termText(s)}</span></div></div>
      ${votingRecord(s)}
-     <div class="kv">${icon("money")}<div><b>Estimated Net Worth</b><span>${NA}: Senate financial disclosures report value ranges, not exact amounts, and aren't in our verified data yet. <a href="#/about/finances">Why</a></span></div></div>
-     <div class="kv">${icon("chart")}<div><b>Stocks Held</b><span>${NA}: not in our verified data yet. <a href="#/about/finances">Why</a></span></div></div></div>
+     ${FIN?"":`<div class="kv">${icon("money")}<div><b>Estimated Net Worth</b><span>${NA}: Senate financial disclosures report value ranges, not exact amounts, and aren't in our verified data yet. <a href="#/about/finances">Why</a></span></div></div>
+     <div class="kv">${icon("chart")}<div><b>Stocks Held</b><span>${NA}: not in our verified data yet. <a href="#/about/finances">Why</a></span></div></div>`}</div>
    <div class="card" id="votes"><div class="loading">Loading votes…</div></div></div>
    <div class="card" id="issues"></div>${dataNote([POSN,LEG])}`;
-  mountSelect(s);if(s.position)thermo($("#thermo"),{lit:s.id});
+  mountSelect(s);if(s.position)thermo($("#thermo"),{lit:s.id});mountWorth(s.id);
   const X=await index();const mine=X.votes.filter(v=>X.positions[v.id][s.id]);
   if(route().join("/")!==`senators/${id}${sub?"/"+sub:""}`)return;
   if(sub=="votes")allVotes($("#votes"),s,mine,X);else $("#votes").innerHTML=`<div class="sec-head"><h2 class="sec">Recent Votes</h2><a href="#/senators/${s.id}/votes">View all votes</a></div>${voteHead(s.id)}${mine.slice(0,7).map(v=>voteRow(v,X,s.id)).join("")}`;
@@ -953,6 +1060,17 @@ function cvBody(c,X){const P=c.by_party,rows=(o,lab)=>`<table class="n"><thead><
   ${c.correction_note?`<div class="flag" style="margin-bottom:8px"><b>Correction:</b> ${esc(c.correction_note)}</div>`:""}${(c.notes||[]).length?`<div class="small"><b>Notes</b><ul style="margin:4px 0 8px;padding-left:18px">${c.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`:""}
   <div class="links">${bill?`<a href="#/bills/${esc(bill.id)}">Open ${esc(bill.label)}</a>`:c.bill?`<span class="muted">Bill ${esc(c.bill)} (no Senate floor vote in this data)</span>`:""}${nom?`<a href="#/bills/${esc(nom.id)}">Open nomination ${esc(nom.id)}</a>`:c.nomination?`<span class="muted">Nomination ${esc(c.nomination)} (no Senate floor vote in this data)</span>`:""}<span class="muted">Source: ${esc(c.source)}</span></div></div>`}
 function cvRow(c,X){const y=c.result=="Passed";return`<details class="vt cvs" data-lazy="${later(()=>cvBody(c,X))}"><summary><span class="ttl"><span class="chip ${c.nomination?"nom":c.bill?"bill":""}" style="margin-right:6px">${c.nomination?"Nomination":c.bill?"Bill":"Motion"}</span>${esc(c.motion)}${c.correction_note?` <span class="chip warn">Corrected</span>`:""}</span><span class="vv"><span class="pill ${y?"yes":"no"}">${esc(c.result)}</span> </span><span class="dt small">${fmtDate(c.date)}</span><span class="chev"></span></summary><div class="fill"></div></details>`}
+// What a standing committee handles, as c.jurisdiction holds it: its paragraph of Rule XXV of the Standing Rules of
+// the Senate, copied word for word, with the rule's footnotes on later changes and the source.
+function jurCard(c){const j=c.jurisdiction;
+  if(!j)return D.committees.some(x=>x.jurisdiction)?`<section class="jur"><h3 class="jur__h">What it handles</h3><p class="muted">The Senate's Rule XXV lists only its standing committees. This one was set up separately, so what it handles isn't collected yet.</p></section>`:"";
+  const li=x=>`<li>${esc(x)}</li>`,cut=9,S=j.subjects;
+  const subjects=S.length?`<p class="jur__lead">Bills and other business on these ${S.length} subjects go to this committee:</p><ul class="jur__list">${S.slice(0,cut).map(li).join("")}</ul>${S.length>cut?`<details class="plain"><summary>Show the other ${S.length-cut}</summary><ul class="jur__list">${S.slice(cut).map(li).join("")}</ul></details>`:""}`
+   :`<p class="jur__lead">The rule's words:</p><p class="jur__rule">${esc(j.intro)}</p>`;
+  const duties=j.duties.map(d=>`<p class="jur__rule">${esc(d.text)}</p>${d.items.length?`<ul class="jur__duty">${d.items.map(li).join("")}</ul>`:""}`).join("");
+  const notes=j.notes.map(n=>`<p class="small muted">A footnote to the rule: ${esc(n)}</p>`).join("");
+  return`<section class="jur" aria-labelledby="jur-h"><h3 class="jur__h" id="jur-h">What it handles</h3>${j.summary?`<p class="jur__sum">${esc(j.summary.text)}</p><p class="jur__by">Our one-line summary of the rule below, checked by a person on ${fmtDate(j.summary.approved)}.</p>`:""}${subjects}${duties?`<h4 class="jur__also">The rule also says</h4>${duties}`:""}${notes}
+   <p class="bio__src">Source: ${ext(j.source.url,`Standing Rules of the Senate, Rule XXV, paragraph ${j.paragraph}`)}, as the Senate Committee on Rules and Administration publishes it${j.source.modified?`, last changed there ${fmtDate(j.source.modified)}`:""}. The same rule in print: ${ext(j.source.print_url,"Senate Document 117-9")}.</p></section>`}
 async function vCommittees(code,mid){const coms=D.committees;const c=COM[code];
   const head=`${c?`<p><a href="#/committees">← All committees</a></p>`:""}<h1 class="page-title">Committees</h1><p class="sub">Explore committee membership, leadership, and how each committee voted.</p>${dataNote([MEMB,COMV])}<div class="card" style="padding:18px 24px"><div class="eyebrow" style="margin-bottom:8px">Select a committee</div><div id="csel"></div></div>`;
   if(!c){const sort=["liberal","conservative"].includes(query().sort)?query().sort:"name",med=D.senate.median;
@@ -961,7 +1079,7 @@ async function vCommittees(code,mid){const coms=D.committees;const c=COM[code];
    <div class="sgrid" id="cgrid">${committeeList(coms,sort).map(x=>{const m=x.committee_median&&x.committee_median.s=="AVAILABLE"?x.committee_median:null;return`<a href="#/committees/${x.code}">${icon("com")}<span>${esc(x.name)}<small>${x.members.length?x.members.length+" members":"Votes only"}</small>${m?`${mini(m.p1,med.p1)}<small>Midpoint ${esc(m.p1)}</small>`:`<small>Midpoint: ${NA}</small>`}</span></a>`}).join("")}</div></div>`;
    $("#csort").onclick=e=>{const b=e.target.closest("button");if(b)go(withQuery("#/committees",{sort:b.dataset.k=="name"?"":b.dataset.k}))}}
   else{const ms=c.members.map(m=>({...m,s:SEN[m.id]})),cnt=p=>ms.filter(m=>m.s.party==p).length,sel=mid&&SEN[mid]&&ms.find(m=>m.id==mid)?ms.find(m=>m.id==mid):null,tt=t=>ms.find(m=>m.title==t);
-  $("#app").innerHTML=head+`<div class="card"><div class="sec-head"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 class="sec" style="font-size:26px">${esc(c.name)}</h2>${ms.length?`<span class="chip">${ms.length} members</span>`:""}</div>${ms.length?`<div class="legend">${["D","R","I"].map(p=>`<span class="${p}"><span class="key"></span>${NAMES[p]} (${cnt(p)})</span>`).join("")}</div>`:""}</div>
+  $("#app").innerHTML=head+`<div class="card"><div class="sec-head"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 class="sec" style="font-size:26px">${esc(c.name)}</h2>${ms.length?`<span class="chip">${ms.length} members</span>`:""}</div>${ms.length?`<div class="legend">${["D","R","I"].map(p=>`<span class="${p}"><span class="key"></span>${NAMES[p]} (${cnt(p)})</span>`).join("")}</div>`:""}</div>${jurCard(c)}
    ${ms.length?`<p class="small muted" style="margin:0 0 10px">Select a member to open their full senator profile.</p><div class="mgrid" role="group" aria-label="Committee members">${ms.map(m=>`<a class="mem ${m.s.party} ${sel&&sel.id==m.id?"on":""}" href="#/senators/${m.id}?from=${c.code}" style="text-decoration:none" ${sel&&sel.id==m.id?'aria-current="true"':""}>${photo(m.s)}<span><b>${esc(m.s.last)}</b><br><span>${m.s.party} • ${m.s.state}</span></span>${m.title?`<em>${m.title=="Chairman"?"Chair":"Ranking"}</em>`:""}</a>`).join("")}</div>`:`<div class="note">Member list not available: this committee isn't in the standing-committee membership data. Its verified committee votes are below.</div>`}</div>
    <div class="grid2 even" ${ms.length&&sel?"":'style="grid-template-columns:minmax(0,1fr)"'}>${ms.length&&sel?`<div class="card" id="selm"><div class="sec-head" style="margin:0"><div class="eyebrow">Selected member</div><a href="#/committees/${c.code}">× Clear selection</a></div>${sel?`<div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap">${photo(sel.s,"mid")}<div style="flex:1 1 200px"><div class="eyebrow">Senator${sel.title?` · ${esc(sel.title)}`:""}</div><h2 style="font-size:24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${esc(sel.s.name)} ${badge(sel.s,1)}</h2><div class="muted small">United States Senator from ${esc(sel.s.state_name)}</div><div class="tags"><span class="tag"><b>State</b>${esc(sel.s.state)}</span><span class="tag"><b>Party</b>${esc(sel.s.party_name)}</span><span class="tag"><b>In the Senate since</b>${yr(sel.s.since)||NA}</span></div></div></div>
      ${sel.s.position?`<p class="small" style="margin:6px 0 0"><b>Voting position</b> on Voteview's line. ${esc(sel.s.side)}.</p>${posLine(sel.s.position.p1,{refs:c.committee_median&&c.committee_median.p1?[{kind:"committee",v:c.committee_median.p1}]:[],votes:sel.s.votes&&sel.s.votes.career})}${limitedNote(sel.s)}`:`<p class="small muted" style="margin:6px 0 0"><b>Voting position:</b> ${NOSCORE}.</p>`}
@@ -1070,8 +1188,8 @@ function vAbout(anchor){const M=D.meta,L=M.legislative;const li=(a,b)=>`<li><b>$
    <li><b>The Senate or a committee compared with the national public.</b> Same reason, and no national estimate has been defined.</li>
    <li><b>An issue-by-issue ideology score.</b> Not supported by the data.</li>
    <li><b>How each member voted in committee.</b> The records give party totals only.</li>
-   <li id="finances"><b>Net worth and stocks held.</b> Not in our verified data. Senators file yearly financial disclosures and stock trade reports with the Senate, but they list each asset as a value range (for example $1,001 to $15,000), so no exact net worth exists. The official search site only opens after the reader accepts limits on how the reports may be used, and it offers no bulk download. Until that's settled, these stay “Not available”. We won't show a precise figure, and a reported trade doesn't prove someone still owns a stock.</li>
-   <li><b>Committee jurisdiction and senator biographies.</b> Not in our verified data.</li>
+   <li id="finances"><b>Net worth and holdings.</b> Senators file a yearly financial disclosure report with the Senate. It gives each asset and debt as a value range (for example $1,001 to $15,000), so no exact net worth exists. Where we have a senator's report, their page shows the lowest and highest net worth those ranges allow and, when the range has a top, an estimate: the middle of the two. The figures come from Senate Files (senatefiles.org), which adds up the ranges from the official reports (efdsearch.senate.gov) and rounds them, so the estimate is close, not exact. A report counts a spouse's and dependent children's holdings, leaves out the family's own home, and a blind trust doesn't list what it holds. A reported trade doesn't prove someone still owns a stock.</li>
+   <li><b>Committee jurisdiction and senator biographies.</b> Where we have them, a standing committee's page lists what Rule XXV of the Standing Rules of the Senate sends to it, word for word, under a one-line summary a person checked against the rule, and a senator's page shows their background, each fact with its source. Committees set up outside that rule (such as Intelligence) aren't covered yet.</li>
    <li><b>All-measure committee activity.</b> Referred and reported counts cover Senate bills (S.) only.</li></ul></div>
   <div class="card"><h2 class="sec" style="margin-bottom:8px">Methodology and checks</h2><p style="margin-top:0">Method status: ${M.method_status=="CANDIDATE_METHOD_NOT_FINAL"?"a candidate method, not final":esc(M.method_status)}. Before publishing, an independent checker re-reads the original records and recounts the published numbers and joins without using the site's own code. If a check fails, nothing is published.</p>
    ${D.rules.map(r=>`<details class="plain"><summary>${esc(r.label)}</summary><p class="small" style="margin:6px 0">${esc(r.rule)}</p>${(r.limits||[]).map(l=>`<p class="small muted" style="margin:3px 0">${esc(l)}</p>`).join("")}</details>`).join("")}
