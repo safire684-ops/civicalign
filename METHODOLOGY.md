@@ -473,6 +473,33 @@ the same name and state, Voteview's list of who could vote on that roll call set
   site being up. A senator with no official photo anywhere shows initials and is listed in Data checks; the
   supervisor fails a build where a saved photo changed, is missing, or was swapped for initials.
 
+## Legislative sponsorship by committee (December 14, 2026)
+
+Each standing committee's page has a Legislative Sponsorship card below its Legislative Activity counts. It awaits
+the owner's review. The rules:
+
+- **Which bills.** Senate bills (S.) of this Congress in the verified GovInfo bill-status archive: the same bills and
+  the same committee activity as the Legislative Activity counts (`bill_tallies.committee_tallies`). A bill referred
+  to more than one committee counts for each, so committee totals add up to more than the Senate's bill count.
+- **Sponsorship isn't committee action.** The sponsor's party (Democratic, Republican, Independent) is the party
+  the official record lists for the bill's primary sponsor, checked against the record's sponsor line. What the
+  committee did comes only from that committee's own activities in the record: "Referred To", "Reported" and
+  "Discharged From". No reason is inferred for a bill the committee didn't report.
+- **Share reported.** Of the bills referred to the committee, those it reported, for each sponsor's party and in
+  total, always with the exact numerator and denominator. Bills the committee reported with no referral on record
+  (for example, original bills it wrote) are shown apart and left out of the shares. Discharged bills are shown
+  apart and aren't counted as reported.
+- **Exact agreement.** `build_site.committee_sponsorship` stops the build unless every committee's split adds up to
+  its existing referred, reported and reported-without-referral counts.
+- **Cosponsors.** Current cosponsorships of the bills referred to the committee, by the cosponsor's party as the
+  record lists it. Withdrawn cosponsorships aren't counted; their number and the bills with no current cosponsor
+  are stated.
+- **Bill list.** `data/committee_sponsored.json`, loaded only when opened: each bill's number, title, sponsor and
+  party, introduction and referral dates, the committee's own action, and, separately labelled, whether it passed
+  the Senate or became law. Links go to the bill's page on the site or to Congress.gov.
+- **Not covered.** Select and joint committees (for example Intelligence) aren't in the bill records used here,
+  so their pages say "Not available" rather than show a figure.
+
 ## Who counts as a current senator, term dates, and voting history (December 11, 2026)
 
 - **Current senators** are exactly the senators in the verified roster (`legislators-current.json`, from the
