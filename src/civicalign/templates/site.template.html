@@ -164,6 +164,8 @@ table.n{border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}table.n th,t
 .colegend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px;margin:0 0 6px;color:var(--ink)}
 .colegend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--pc);margin-right:6px;vertical-align:-1px}
 .colegend b{color:var(--navy)}
+#sponsorship{scroll-margin-top:84px}.spnmore[hidden]{display:none}.prstat.spnstat{grid-template-columns:repeat(4,minmax(0,1fr))}.spnrow{display:block}.spnrow .spnst{display:block;margin-top:3px}.spnlist .seg{flex-wrap:wrap}
+@media (max-width:640px){.prstat.spnstat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chip.bip{background:var(--soft);color:var(--navy);border:1px solid var(--line)}
 .chip.cross{background:#fff;color:var(--navy);border:1px dashed var(--muted)}
 .colist{list-style:none;padding:0;margin:6px 0 10px;columns:2 260px;column-gap:28px;font-size:14px}
@@ -430,6 +432,7 @@ async function vSenator(id,sub){const s=SEN[id];if(!s)return vMissing("That sena
      <div class="inner">${s.position?`<p style="margin-top:0">${esc(s.name)} sits at <b>${esc(s.position.p1)}</b> on a line from 0 (most liberal) to 100 (most conservative). It comes from Voteview's score of <b>${esc(s.position.d)}</b>, worked out from which senators vote together on roll calls. 50 is Voteview's zero point. ${votesLine(s)}</p><p>It describes a voting record compared with other senators. It isn't a grade, a percentage or a measure of agreement with anyone, and higher isn't better.</p><p class="small muted" style="margin-bottom:0">Measured ${fmtDate(D.meta.measurement_date)}. ${ext("https://voteview.com","Source: Voteview")} · <a href="#/senate/${s.id}">See it among all senators</a> · <a href="#/about/read">How to read this</a></p>`:""}</div></details>
    <details class="prow"><summary>${icon("com")}<div><h3>Committees</h3><div class="small muted">${s.committees.length?`Serves on ${s.committees.length} standing ${s.committees.length==1?"committee":"committees"}.`:"No committee seat in the membership record."}</div></div><span class="big-n">${s.committees.length}</span><span class="chev"></span></summary>
      <div class="inner">${s.committees.length?`<div class="links" style="flex-direction:column;gap:4px">${s.committees.map(c=>`<span><a href="#/committees/${c.code}/${s.id}">${esc(c.name)}</a>${c.title?` <span class="chip">${esc(c.title)}</span>`:""}</span>`).join("")}</div>`:"<span class='muted'>None recorded.</span>"}<p class="small muted" style="margin-bottom:0">Membership observed ${fmtDate(D.meta.committee_observed)}.</p></div></details>
+   ${spGlance(s)}
    </div><details class="plain" id="howto"><summary>How to read this profile</summary><div class="small">${howToRead()}</div></details></div></div>
    <div class="grid2"><div class="card"><h2 class="sec" style="margin-bottom:8px">Key Information</h2>
      <div class="kv">${icon("flag")}<div><b>State</b><span>${esc(s.state_name)}</span></div></div>
@@ -438,12 +441,14 @@ async function vSenator(id,sub){const s=SEN[id];if(!s)return vMissing("That sena
      <div class="kv">${icon("money")}<div><b>Estimated Net Worth</b><span>${NA}: Senate financial disclosures report value ranges, not exact amounts, and aren't in our verified data yet. <a href="#/about/finances">Why</a></span></div></div>
      <div class="kv">${icon("chart")}<div><b>Stocks Held</b><span>${NA}: not in our verified data yet. <a href="#/about/finances">Why</a></span></div></div></div>
    <div class="card" id="votes"><div class="loading">Loading votes…</div></div></div>
-   <div class="card" id="issues"></div>${dataNote([POSN,LEG])}`;
+   ${spCard(s)}<div class="card" id="issues"></div>${dataNote([POSN,LEG])}`;
+  spWire($("#sponsorship"));
   mountSelect(s);
   const X=await index();const mine=X.votes.filter(v=>X.positions[v.id][s.id]);
   if(route().join("/")!==`senators/${id}${sub?"/"+sub:""}`)return;
   if(sub=="votes")allVotes($("#votes"),s,mine,X);else $("#votes").innerHTML=`<div class="sec-head"><h2 class="sec">Recent Votes</h2><a href="#/senators/${s.id}/votes">View all votes →</a></div>${voteHead(s.id)}${mine.slice(0,7).map(v=>voteRow(v,X,s.id)).join("")}`;
   if(sub=="votes"){$("#votes").closest(".grid2").style.gridTemplateColumns="minmax(0,1fr)";$("#votes").scrollIntoView()}
+  if(sub=="sponsorship"&&$("#sponsorship"))$("#sponsorship").scrollIntoView();
   issues($("#issues"),s,mine,X);
   if(query().read){const d=$("#howto");d.open=true;d.scrollIntoView()}}
 function allVotes(h,s,mine,X){const st={q:"",t:"",p:"",n:40};
@@ -688,6 +693,57 @@ function partyRatesHTML(P){const G=P.parties,iD=(P.independents_by_caucus||{}).D
   <details class="plain" style="margin-top:12px"><summary>Grouped by caucus (bills from independent senators counted with the party they caucus with${moved?`: ${moved}`:""})</summary>${prChart(P.caucus,PR_CAUCUS)}</details>
   <div style="margin-top:12px">${prKeys(G).filter(k=>G[k].passed).map(k=>`<details class="plain" data-lazy="${later(()=>prBills(k))}"><summary>Bills from ${esc(PR_ADJ[k]||k)} sponsors that passed the Senate: ${prN(G[k].passed)} (${prN(G[k].enacted)} became law)</summary><div class="fill"></div></details>`).join("")}</div>`}
 /* partyrates:end */
+/* sponsorship:start */
+// Senator-level sponsorship (owner-approved, Dec 2026). Senate bills (S.) only: the same bills and rules as the party
+// success rates, so the senators' counts add up exactly to the party totals. Each percentage is out of the bills the
+// senator sponsored. Cosponsorship is kept apart, by the sponsor's party; withdrawn cosponsorships aren't counted.
+const SP_STAGES=[["reported","Reported by a Senate committee"],["passed","Passed the Senate"],["enacted","Became law"]];
+const SP_FILTERS=[["all","All"],["reported","Reported by committee"],["passed","Passed the Senate"],["enacted","Became law"]];
+const SP_ADJ={D:"Democratic",R:"Republican",I:"Independent"};
+const spBills=n=>`${prN(n)} Senate ${n==1?"bill":"bills"}`;
+function spGlance(s){const g=s.sponsorship;if(!g)return"";const n=g.sponsored,c=g.cosponsored;
+  return`<details class="prow"><summary>${icon("doc")}<div><h3>Sponsorship</h3><div class="small muted">${n?`Sponsored ${spBills(n)}. ${prN(g.enacted)} became law.`:"Sponsored no Senate bills this Congress."} Cosponsored ${prN(c.current)}.</div></div><span class="big-n">${prN(n)}</span><span class="chev"></span></summary>
+   <div class="inner"><p style="margin-top:0">${n?`Of the ${spBills(n)} ${esc(s.last)} sponsored: ${SP_STAGES.map(([k,l])=>`${prN(g[k])} ${l[0].toLowerCase()+l.slice(1)} (${prPct(g[k],n)})`).join(", ")}.`:`${esc(s.name)} isn't the primary sponsor of any Senate bill in this Congress.`} Cosponsored ${spBills(c.current)} that other senators sponsored.</p><p style="margin:0"><a href="#/senators/${s.id}/sponsorship">See the full Sponsorship card →</a></p></div></details>`}
+function spCard(s){const g=s.sponsorship;if(!g)return"";const n=g.sponsored,c=g.cosponsored,ks=["D","R","I"].filter(k=>c.by_party[k]);
+  const tiles=`<div class="stat prstat spnstat"><div><b>${prN(n)}</b><span>Senate bills sponsored</span></div>${SP_STAGES.map(([k,l])=>`<div><b>${prN(g[k])}</b><span>${l}${n?` · ${prPct(g[k],n)} of ${prN(n)}`:""}</span></div>`).join("")}</div>`;
+  const extra=n?`<p class="small" style="margin:4px 0"><b>Passed the Senate without a committee report:</b> ${prN(g.passed_unreported)} of the ${prN(g.passed)} ${g.passed==1?"bill":"bills"} that passed. A committee report isn't required to pass. Bills can reach a vote without one, for example when the Senate discharges a committee or takes a bill up directly. That's why “passed” can be larger than “reported”.</p>
+   <p class="small" style="margin:4px 0"><b>Of the bills a committee reported, the share that passed the Senate:</b> ${g.reported?`${prN(g.reported_passed)} of ${prN(g.reported)} (${prPct(g.reported_passed,g.reported)})`:"none were reported, so there's no share to show"}.</p>`:"";
+  const cos=c.current?`<div class="cobar" role="img" aria-label="${esc(`${c.current} bills cosponsored: ${ks.map(k=>`${c.by_party[k]} from ${SP_ADJ[k]} sponsors`).join(", ")}`)}">${ks.map(k=>`<span class="${k}" style="flex:${c.by_party[k]}"></span>`).join("")}</div>
+   <div class="colegend">${ks.map(k=>`<span class="${k}"><i></i><b>${prN(c.by_party[k])}</b> from ${SP_ADJ[k]} sponsors <span class="muted">(${prPct(c.by_party[k],c.current)})</span></span>`).join("")}</div>`:"";
+  return`<div class="card" id="sponsorship"><h2 class="sec" style="margin-bottom:6px">Sponsorship</h2>
+  <p class="small muted" style="margin-top:0">Senate bills (S.) that ${esc(s.name)} introduced as the primary sponsor in the ${D.meta.congress}th Congress, from official bill records (GovInfo bill status). ${n?`Each percentage is out of the ${spBills(n)} they sponsored. `:""}The Congress is still in session, so recently introduced bills have had little time to move.</p>
+  ${tiles}${extra}
+  ${n?`<details class="plain" data-lazy="${later(()=>spList(s))}"><summary>All ${spBills(n)} ${esc(s.last)} sponsored, with status</summary><div class="fill"></div></details>`:""}
+  <h3 style="margin:18px 0 4px">Cosponsorship</h3>
+  <p class="small" style="margin:0">Cosponsoring means adding your name in support of a bill another senator sponsored. It's counted separately and doesn't change any figure above.</p>
+  <p style="margin:8px 0 0">${c.current?`Cosponsored <b>${spBills(c.current)}</b> sponsored by other senators. ${prN(c.original)} of these they signed on to when the bill was introduced. By the sponsor's party:`:`No current cosponsorships of Senate bills.`}</p>${cos}
+  ${c.withdrawn?`<p class="small muted" style="margin:4px 0 0">${prN(c.withdrawn)} withdrawn ${c.withdrawn==1?"cosponsorship isn't":"cosponsorships aren't"} counted.</p>`:""}
+  <p class="small muted" style="margin:8px 0 0">Party as the official record lists it; independents count as their own affiliation. ${esc(s.last)}'s own bills aren't counted as cosponsored.</p></div>`}
+const SP_ROWS={};
+async function spList(s){const[E,X]=await Promise.all([load("sponsored"),index()]);
+  SP_ROWS[s.id]={E,X,rows:(E.bills[s.id]||[]).map(r=>Object.fromEntries(E.fields.map((f,i)=>[f,r[i]])))};const R=SP_ROWS[s.id].rows;
+  const cnt={all:R.length,reported:R.filter(r=>r.reported).length,passed:R.filter(r=>r.passed_senate).length,enacted:R.filter(r=>r.enacted).length};
+  return`<div class="spnlist" data-sid="${s.id}" data-f="all" data-n="25"><div class="ctl" style="margin:8px 0"><input class="wide spnq" type="search" placeholder="Search these bills by title or number" aria-label="Search sponsored bills">
+   <div class="seg" role="group" aria-label="Filter by status">${SP_FILTERS.map(([k,l])=>`<button type="button" data-spf="${k}" class="${k=="all"?"on":""}" aria-pressed="${k=="all"}">${l} (${prN(cnt[k])})</button>`).join("")}</div></div>
+   <div class="small muted spncnt">${prN(R.length)} of ${prN(R.length)} bills</div><div class="spnls">${spRows(s.id)}</div><button type="button" class="more spnmore"${R.length<=25?" hidden":""}>Show more</button>
+   <p class="small muted" style="margin:8px 0 0">Newest first. Status is the furthest step on record: introduced, reported by a Senate committee, passed the Senate, or became law. Links go to the bill's CivicAlign page where there is one, otherwise to Congress.gov. Records retrieved ${fmtDate(E.retrieved_at)}.</p></div>`}
+function spStatus(r){const nr=r.passed_senate&&!r.reported?` <span class="muted small">· passed without a committee report</span>`:"";
+  if(r.enacted)return`<span class="chip ok">Became law</span> <span class="muted small">${r.public_law?`Public Law ${esc(r.public_law)}`:"law number pending"}${r.law_date?`, ${fmtDate(r.law_date)}`:""}</span>${nr}`;
+  if(r.passed_senate)return`<span class="chip bill">Passed the Senate</span> <span class="muted small">${fmtDate(r.passed_senate)}</span>${nr}`;
+  if(r.reported)return`<span class="chip bip">Reported by committee</span>`;
+  return`<span class="muted small">No committee report or Senate passage on record</span>`}
+function spRows(sid,el){const st=SP_ROWS[sid];if(!st)return"";const{E,X,rows}=st,f=el?el.dataset.f:"all",n=el?+el.dataset.n:25,q=el?($(".spnq",el).value||"").trim().toLowerCase():"";
+  const ok=r=>(f=="all"||(f=="reported"&&r.reported)||(f=="passed"&&r.passed_senate)||(f=="enacted"&&r.enacted))&&(!q||(`s. ${r.number} s${r.number} `+r.title).toLowerCase().includes(q));
+  const list=rows.filter(ok);
+  if(el){$(".spncnt",el).textContent=`${list.length} of ${rows.length} bills`;$(".spnmore",el).hidden=list.length<=n}
+  return list.slice(0,n).map(r=>{const id=`s${r.number}`,site=X.bById[id],url=E.link+r.number;
+    return`<div class="ivote spnrow"><b>${site?`<a href="#/bills/${id}">S. ${r.number}</a>`:ext(url,`S. ${r.number}`)}</b> · ${esc(r.title)}${r.by_request?` <span class="muted small">(by request)</span>`:""}<span class="spnst"><span class="muted small">Introduced ${fmtDate(r.introduced)} ·</span> ${spStatus(r)}${site?` <span class="small">· ${ext(url,"Congress.gov")}</span>`:""}</span></div>`}).join("")||`<p class="muted">No bills match.</p>`}
+function spWire(card){if(!card)return;const redraw=el=>{$(".spnls",el).innerHTML=spRows(el.dataset.sid,el)};
+  card.addEventListener("click",e=>{const el=e.target.closest(".spnlist");if(!el)return;const b=e.target.closest("[data-spf]");
+    if(b){el.dataset.f=b.dataset.spf;el.dataset.n=25;$$("[data-spf]",el).forEach(x=>{x.classList.toggle("on",x==b);x.setAttribute("aria-pressed",x==b)});redraw(el)}
+    else if(e.target.closest(".spnmore")){el.dataset.n=+el.dataset.n+25;redraw(el)}});
+  card.addEventListener("input",e=>{const el=e.target.closest(".spnlist");if(el&&e.target.matches(".spnq")){el.dataset.n=25;redraw(el)}});}
+/* sponsorship:end */
 async function partyRates(){const E=await load("engine_bills");const h=$("#prates");if(!h)return;h.innerHTML=E.party_outcomes?partyRatesHTML(E.party_outcomes):`<h2 class="sec">Legislative Success by Party</h2><p class="muted">${NA}.</p>`}
 async function prBills(k){const E=await load("engine_bills"),P=E.party_outcomes.parties[k];return P.ids.passed.map(id=>{const b=E.outcomes.bills[id];if(!b)return`<div class="ivote"><b>${esc(id)}</b></div>`;return`<div class="ivote"><b>${b.url?ext(b.url,b.label):esc(b.label)}</b> · ${esc(b.title)} <span class="muted small">${esc(b.sponsor)}, passed ${fmtDate(b.passed)}${b.enacted?(b.law?`, became Public Law ${esc(b.law)}`:", signed into law, law number pending"):""}</span></div>`}).join("")}
 async function patterns(){const[X,cv]=await Promise.all([index(),load("committee_votes")]);const h=$("#patterns");if(!h)return;const c=(f,arr=X.votes)=>{const o={};for(const x of arr){const k=f(x);o[k]=(o[k]||0)+1}return Object.entries(o).sort((a,b)=>b[1]-a[1])};
@@ -733,6 +789,7 @@ function vAbout(anchor){const M=D.meta,L=M.legislative;const li=(a,b)=>`<li><b>$
    <p style="margin-bottom:0"><a href="methodology.html">Read the full methodology →</a></p><p class="small muted" style="margin:8px 0 0">Data version ${esc(M.input_key.slice(0,12))}. Legislative files imported ${fmtDate(L.imported_at)}. Senator photos: ${esc(D.photos.sources.join("; "))}. They're official portraits in the public domain, saved with the site.${D.photos.unavailable.length?` ${D.photos.unavailable.map(i=>esc(SEN[i]?SEN[i].name:i)).join(", ")}: no official photo is available yet, so initials are shown.`:""}</p></div>`;
   if(anchor){const a=document.getElementById(anchor);a&&a.scrollIntoView()}}
 function howToRead(){return`<ul style="margin:0;padding-left:18px">
+   <li><b>Sponsorship.</b> Senate bills (S.) the senator introduced as the primary sponsor in this Congress, from official bill records, and how far each got: reported by a Senate committee, passed the Senate, became law. Each percentage is out of the bills they sponsored. A bill can pass without a committee report, so “passed” can be larger than “reported”. Cosponsorship is counted separately, by the sponsor's party, without withdrawn cosponsorships.</li>
    <li><b>Voting position.</b> A place on a line from 0 (most liberal) to 100 (most conservative), from Voteview's score. Voteview works it out from which senators vote together on roll calls. 50 is Voteview's zero point, and a tick marks the Senate's midpoint. It isn't a grade, a percentage or a measure of agreement, and higher isn't better.</li>
    <li><b>Voting history.</b> Each score shows how many votes Voteview's estimate uses, counted across a member's whole time in Congress, House and Senate, as Voteview's scores are. Voteview counts only Yes and No votes and leaves out nearly unanimous roll calls, so this is usually a little lower than the profile's count of Senate roll calls, which also includes Present, Not voting and newer provisional roll calls. CivicAlign's display policy:
      <ul style="margin:4px 0;padding-left:18px">
@@ -833,7 +890,7 @@ function go(h){if(location.hash===h)render();else location.hash=h}
 async function render(){const[a="senators",b,c]=route();lazy={};$$("[data-nav]").forEach(n=>{const on=n.dataset.nav==a||(a=="vote"&&n.dataset.nav=="bills")||(a=="compare"&&n.dataset.nav=="senators");n.classList.toggle("on",on);if(on){n.setAttribute("aria-current","page");const b=n.parentElement;b.scrollLeft=n.offsetLeft-b.offsetLeft-16}else n.removeAttribute("aria-current")});
   try{if(a=="senators"){b?await vSenator(b,c):vSenators()}else if(a=="compare")await vCompare();else if(a=="bills")await vBills(b);else if(a=="vote")await vVote(b,c);else if(a=="committees")await vCommittees(b,c);else if(a=="senate")vSenate(b);else if(a=="about")vAbout(b);else vMissing("That page doesn't exist.")}
   catch(err){console.error(err);$("#app").innerHTML=`<div class="card"><h1 style="font-size:24px">Couldn't load this page's data</h1><p class="muted">The data files didn't load. Please try reloading the page.</p></div>`}
-  if(!(a=="about"&&b)&&c!="votes")window.scrollTo(0,0)}
+  if(!(a=="about"&&b)&&c!="votes"&&c!="sponsorship")window.scrollTo(0,0)}
 window.addEventListener("hashchange",render);
 $("#ft").innerHTML=`${updated()} Latest verified snapshot: ${fmtDate(D.dates.snapshot)}. Floor votes, bills and nominations: 50degrees files made ${fmtDate(D.meta.legislative.generated_at)}, votes through ${fmtDate(D.dates.floor_through)}, then provisional votes from Voteview. Not affiliated with the U.S. Senate. <a href="#/about/dates">Data dates</a> · <a href="#/about">Sources and methods</a> · <a href="methodology.html">Methodology</a>`;
 render();
