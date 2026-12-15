@@ -464,7 +464,7 @@ def senator_sponsorship(cfg: Config, senator_ids: set[str]) -> tuple[dict, dict]
     """Sponsorship per senator (owner-approved, December 2026), on the same Senate bills (S.) and the same rules as
     party_outcomes, so each senator's counts add up exactly to the party totals.
 
-    Primary sponsorship: bills sponsored (the base for every percentage), reported by a Senate committee, passed the
+    Primary sponsorship: bills sponsored (the base for every percentage), reported by a Senate standing committee, passed the
     Senate, became law, passed among committee-reported bills, and passed with no committee report on record.
     Cosponsorship, kept apart: current cosponsorships of Senate bills (withdrawn ones excluded and counted separately),
     how many were signed when the bill was introduced, and the party of each bill's sponsor as the record lists it.

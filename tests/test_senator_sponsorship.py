@@ -173,7 +173,7 @@ def test_the_card_shows_exact_counts_percentages_and_bases(sponsorship):
     for k in ("reported", "passed", "enacted"):
         assert f"<b>{g[k]}</b><span>" in h and f"{pct(g[k], g['sponsored'])} of {g['sponsored']}" in h, k
     assert f"Each percentage is out of the {g['sponsored']} Senate bills they sponsored" in h
-    assert f"Passed the Senate without a committee report:</b> {g['passed_unreported']} of the {g['passed']}" in h
+    assert f"Passed the Senate without a standing-committee report:</b> {g['passed_unreported']} of the {g['passed']}" in h
     assert f"{g['reported_passed']} of {g['reported']} ({pct(g['reported_passed'], g['reported'])})" in h
     assert f"Cosponsored <b>{c['current']} Senate bills</b>" in h and f"{c['original']} of these" in h
     for k, w in (("D", "Democratic"), ("R", "Republican"), ("I", "Independent")):
@@ -181,7 +181,7 @@ def test_the_card_shows_exact_counts_percentages_and_bases(sponsorship):
             assert f"<b>{c['by_party'][k]}</b> from {w} sponsors" in h
     assert "average" not in h.lower(), "no party-average comparison yet (owner's decision)"
     assert f'href="#/senators/C001056/sponsorship"' in out["glance"] and "Sponsorship</h3>" in out["glance"]
-    assert f"{g['reported']} reported by a Senate committee ({pct(g['reported'], g['sponsored'])})" in out["glance"]
+    assert f"{g['reported']} reported by one of the 16 Senate standing committees ({pct(g['reported'], g['sponsored'])})" in out["glance"]
     assert f"{g['passed']} passed the Senate" in out["glance"]
 
 

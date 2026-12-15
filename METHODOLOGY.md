@@ -484,10 +484,14 @@ rules:
   checks it against the saved bill and outcome tables. Both the party rates and the senator counts use it, so the
   senators' counts add up exactly to the party totals. The build stops if any sponsor or current cosponsor isn't a
   senator on the site, or if a senator is listed twice as a current cosponsor of one bill.
-- **Stages.** Reported by a Senate committee, passed the Senate, became law: the same definitions as the party
-  rates. Every percentage uses the bills the senator sponsored as its base and shows the exact numerator and
+- **Stages.** Reported by one of the 16 Senate standing committees, passed the Senate, became law: the same
+  definitions as the party rates. Reports from the Indian Affairs and Intelligence committees (not standing
+  committees) aren't included in "reported". The owner kept this rule on December 14, 2026 and asked for the label
+  to say so; in the December 13, 2026 records, 31 Senate bills were reported only by those two committees (29 by
+  Indian Affairs, 2 by Intelligence), and 17 of them passed the Senate. The same wording applies to the party
+  success rates. Every percentage uses the bills the senator sponsored as its base and shows the exact numerator and
   denominator. A senator with no sponsored bills gets no percentages.
-- **Passed without a committee report.** Shown separately, with the reason: a committee report isn't required to
+- **Passed without a standing-committee report.** Shown separately, with the reason: a committee report isn't required to
   pass. This is why "passed" can be larger than "reported". Passage among committee-reported bills is shown as its
   own measure, with its own base.
 - **Cosponsorship.** Counted separately from sponsorship and doesn't change any sponsorship figure. It counts
