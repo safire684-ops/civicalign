@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-13T19:45:45Z",
+ "run_utc": "2026-12-15T08:25:14Z",
  "accepted": true,
  "sources": [
   {
@@ -8,13 +8,13 @@
    "file": "HSall_members.csv",
    "critical": true,
    "vintage": "current Congress; Voteview revises scores as new votes are cast",
-   "bytes": 6201798,
-   "previous_bytes": 6201751,
-   "sha256": "b0178341b6afb939b4f2a9c47c4922246523ecda490453e97acdf6e91c47ca66",
-   "content_key": "b0178341b6afb939b4f2a9c47c4922246523ecda490453e97acdf6e91c47ca66",
+   "bytes": 6201785,
+   "previous_bytes": 6201798,
+   "sha256": "bf4121bc4bf24dafa782bff9d97fc95e0c81c964343562e394b0c410bbe93922",
+   "content_key": "bf4121bc4bf24dafa782bff9d97fc95e0c81c964343562e394b0c410bbe93922",
    "changed": true,
-   "content_changed_utc": "2026-12-13T19:45:45Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "content_changed_utc": "2026-12-15T08:25:14Z",
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "seated senators",
@@ -28,7 +28,7 @@
    "content_key": "5e9fce0acb6c1a7cccd3ef23e739940d7bed149cde25c5dad149ae18fb017029",
    "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "committee rosters",
@@ -42,7 +42,7 @@
    "content_key": "edfbe31115e92625a079fb35eeb9c65248bc604be82b804f9888eb267a1d69ba",
    "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "committee names",
@@ -56,7 +56,7 @@
    "content_key": "640ab5c262dd47b462f3a781d07dc417db8606a324f3b0a5422e7629c38e34ec",
    "changed": false,
    "content_changed_utc": "2026-09-26T00:30:06Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "bill flow",
@@ -70,7 +70,7 @@
    "content_key": "1777b513d767c884ea0361b9580ac47f102c132524bd800ac96fabfc6e483dd4",
    "changed": false,
    "content_changed_utc": "2026-12-13T00:50:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "bill flow (House bills)",
@@ -84,7 +84,7 @@
    "content_key": "8b66d1c014856468c7e7f82971deb635410482f1bfe8768723e061350b2e59a9",
    "changed": false,
    "content_changed_utc": "2026-12-13T00:50:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "floor roll calls",
@@ -92,13 +92,13 @@
    "file": "S119_rollcalls.csv",
    "critical": true,
    "vintage": "current Congress",
-   "bytes": 346420,
-   "previous_bytes": 345506,
-   "sha256": "0daac1c74ae3d0e09100ea124bc14175db5004410f7fcd93074c44253255952d",
-   "content_key": "0daac1c74ae3d0e09100ea124bc14175db5004410f7fcd93074c44253255952d",
+   "bytes": 346757,
+   "previous_bytes": 346420,
+   "sha256": "05cb7d2600f2a3f1791f78db501f8305e500038e8b77b4da0ba32666824ba7a4",
+   "content_key": "05cb7d2600f2a3f1791f78db501f8305e500038e8b77b4da0ba32666824ba7a4",
    "changed": true,
-   "content_changed_utc": "2026-12-13T19:45:45Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "content_changed_utc": "2026-12-15T08:25:14Z",
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "senator votes",
@@ -106,13 +106,13 @@
    "file": "S119_votes.csv",
    "critical": true,
    "vintage": "current Congress",
-   "bytes": 2748493,
-   "previous_bytes": 2738893,
-   "sha256": "5a7a359ba9c3977622a62e08610bb1e9e877010fd72c3761830eb07d533370c4",
-   "content_key": "5a7a359ba9c3977622a62e08610bb1e9e877010fd72c3761830eb07d533370c4",
+   "bytes": 2752987,
+   "previous_bytes": 2748493,
+   "sha256": "eec16fb4d48aea62c1b64c24ef70f0823ee017af6068e48ad3349e33cddd5a80",
+   "content_key": "eec16fb4d48aea62c1b64c24ef70f0823ee017af6068e48ad3349e33cddd5a80",
    "changed": true,
-   "content_changed_utc": "2026-12-13T19:45:45Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "content_changed_utc": "2026-12-15T08:25:14Z",
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "state ideology",
@@ -126,7 +126,7 @@
    "content_key": "3ba4d42dc321fb717f2f86e09074136858753a64a0a546e0c5a468f739cb87e6",
    "changed": false,
    "content_changed_utc": "2026-09-23T13:05:55Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "joint resolutions (Senate)",
@@ -140,7 +140,7 @@
    "content_key": "f5dda0a7877c4c86b03154d10b39d9c90ed5414824f7bcc3456d9b20cbe8141c",
    "changed": false,
    "content_changed_utc": "2026-12-13T00:50:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "joint resolutions (House)",
@@ -154,7 +154,7 @@
    "content_key": "7980be36c71f9b7e33faccf069aa3c8e9104595fecf85725c81b873b7e6cb3a7",
    "changed": false,
    "content_changed_utc": "2026-12-13T00:50:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "simple resolutions (Senate)",
@@ -168,7 +168,7 @@
    "content_key": "c76f58631aebeb403d5ea5e8ce903ee5981d6322a7a61de2ffb399f5a1701c44",
    "changed": false,
    "content_changed_utc": "2026-12-13T00:50:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "concurrent resolutions (Senate)",
@@ -182,7 +182,7 @@
    "content_key": "dd26587780080fc3cd5cd4aa9ef51c094ee1e9e0cd2fdecac3ac2ef99b8fad27",
    "changed": false,
    "content_changed_utc": "2026-12-11T16:26:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "concurrent resolutions (House)",
@@ -196,7 +196,7 @@
    "content_key": "df2d4ed67963ac34eb7806eb4c93172a137477935403b1514a46627ea5d9dd35",
    "changed": false,
    "content_changed_utc": "2026-12-13T00:50:13Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   },
   {
    "name": "state populations",
@@ -210,7 +210,7 @@
    "content_key": "b8b50bd345d8a5f33d5c8a28c95aeaa0a50971356f000d9b48276a65fd9022a7",
    "changed": false,
    "content_changed_utc": "2026-09-23T13:05:55Z",
-   "checked_utc": "2026-12-13T19:45:45Z"
+   "checked_utc": "2026-12-15T08:25:14Z"
   }
  ]
 }
