@@ -138,9 +138,9 @@
   "facts": [
    {
     "part": "born",
-    "text": "McLennan County, Texas, July 11, 1962",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q138781196",
+    "text": "July 11, 1962",
+    "source": "Biographical Directory of the United States Congress (congress-legislators dataset)",
+    "url": "https://bioguide.congress.gov/search/bio/A000383",
     "spans": []
    },
    {
@@ -160,7 +160,7 @@
    "Work before Congress: the Congressional Directory edition we use has no sketch for them (it lists members as of October 1, 2025), and no other source we use lists it."
   ],
   "sources": [
-   "Wikidata (CC0)",
+   "Biographical Directory of the United States Congress (congress-legislators dataset)",
    "U.S. Senate, States in the Senate: Oklahoma Senators (official record, checked December 15, 2026)"
   ],
   "raw_sha256": [
@@ -4307,16 +4307,16 @@
   "facts": [
    {
     "part": "born",
-    "text": "Central, Pickens County, June 12, 1964",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q140537772",
+    "text": "Central, Pickens County, S.C., June 12, 1964",
+    "source": "Senator Darline Graham, official Senate website biography (checked December 15, 2026)",
+    "url": "https://www.dgraham.senate.gov/",
     "spans": []
    },
    {
     "part": "education",
-    "text": "Bachelor of Science, College of Charleston, 1989",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q140537772",
+    "text": "B.S., sociology, College of Charleston, Charleston, S.C., 1989",
+    "source": "Senator Darline Graham, official Senate website biography (checked December 15, 2026)",
+    "url": "https://www.dgraham.senate.gov/",
     "spans": [
      [
       1989,
@@ -4326,9 +4326,9 @@
    },
    {
     "part": "education",
-    "text": "Master of Arts, South Carolina State University, 2009",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q140537772",
+    "text": "M.A., rehabilitation counseling, South Carolina State University, Orangeburg, S.C., 2009",
+    "source": "Senator Darline Graham, official Senate website biography (checked December 15, 2026)",
+    "url": "https://www.dgraham.senate.gov/",
     "spans": [
      [
       2009,
@@ -4350,11 +4350,11 @@
    }
   ],
   "gaps": [
-   "Work before Congress: the Congressional Directory edition we use has no sketch for them (it lists members as of October 1, 2025), and no other source we use lists it."
+   "Work before Congress: not collected yet. The Congressional Directory edition we use for current senators (members as of October 1, 2025) has no sketch for them."
   ],
   "sources": [
-   "Biographical Directory of the United States Congress (congress-legislators dataset)",
-   "Wikidata (CC0)"
+   "Senator Darline Graham, official Senate website biography (checked December 15, 2026)",
+   "Biographical Directory of the United States Congress (congress-legislators dataset)"
   ],
   "raw_sha256": [
    "19b49014bfbfb0defd3bc7b6ba8e279a63931427af9464b0f014a9bfb541ec5d",
@@ -9825,16 +9825,16 @@
   "facts": [
    {
     "part": "born",
-    "text": "Miami, Miami-Dade County, May 28, 1971",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q324546",
+    "text": "Miami, May 28, 1971",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
     "spans": []
    },
    {
     "part": "education",
-    "text": "Bachelor of Arts, University of Florida, 1993",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q324546",
+    "text": "B.S., political science, University of Florida, Gainesville, FL, 1993",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
     "spans": [
      [
       1993,
@@ -9844,9 +9844,9 @@
    },
    {
     "part": "education",
-    "text": "Juris Doctor, University of Miami School of Law, 1996",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q324546",
+    "text": "J.D., cum laude, University of Miami, Miami-Dade County, FL, 1996",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
     "spans": [
      [
       1996,
@@ -9868,11 +9868,11 @@
    }
   ],
   "gaps": [
-   "Work before Congress: the Congressional Directory edition we use has no sketch for them (it lists members as of October 1, 2025), and no other source we use lists it."
+   "Work before Congress: not collected yet. The Congressional Directory edition we use for current senators (members as of October 1, 2025) has no sketch for them."
   ],
   "sources": [
-   "Biographical Directory of the United States Congress (congress-legislators dataset)",
-   "Wikidata (CC0)"
+   "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+   "Biographical Directory of the United States Congress (congress-legislators dataset)"
   ],
   "raw_sha256": [
    "25187633f3215a096fe9d14d8a40db1fb0841ab1d24c6da52da3a80c93698cbc",
@@ -11957,16 +11957,16 @@
   "facts": [
    {
     "part": "born",
-    "text": "August 2, 1984",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q28935729",
+    "text": "Middletown, OH, August 2, 1984",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
     "spans": []
    },
    {
     "part": "education",
-    "text": "Bachelor of Arts, Ohio State University, 2009",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q28935729",
+    "text": "B.A., summa cum laude, political science and philosophy, Ohio State University, Columbus, OH, 2009",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
     "spans": [
      [
       2009,
@@ -11976,9 +11976,9 @@
    },
    {
     "part": "education",
-    "text": "Juris Doctor, Yale Law School, 2013",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q28935729",
+    "text": "J.D., Yale Law School, New Haven, CT, 2013",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
     "spans": [
      [
       2013,
@@ -11988,10 +11988,15 @@
    },
    {
     "part": "military",
-    "text": "United States Marine Corps",
-    "source": "Wikidata (CC0)",
-    "url": "http://www.wikidata.org/entity/Q28935729",
-    "spans": []
+    "text": "enlisted, U.S. Marine Corps, 2003-07 (retiring with the rank of Corporal)",
+    "source": "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
+    "url": "https://www.govinfo.gov/app/details/CDIR-2024-04-25",
+    "spans": [
+     [
+      2003,
+      2007
+     ]
+    ]
    },
    {
     "part": "congress",
@@ -12007,10 +12012,10 @@
    }
   ],
   "gaps": [
-   "Work before Congress: the Congressional Directory edition we use has no sketch for them (it lists members as of October 1, 2025), and no other source we use lists it."
+   "Work before Congress: not collected yet. The Congressional Directory edition we use for current senators (members as of October 1, 2025) has no sketch for them."
   ],
   "sources": [
-   "Wikidata (CC0)",
+   "Congressional Directory for the 118th Congress, April 25, 2024 edition (GPO)",
    "U.S. Senate, States in the Senate: Ohio Senators (official record, checked December 15, 2026)"
   ],
   "raw_sha256": [

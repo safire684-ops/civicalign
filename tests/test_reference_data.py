@@ -19,6 +19,7 @@ JUR = json.loads((REF / "committee_jurisdiction.json").read_text())
 NODE = shutil.which("node")
 SCRIPT = TEMPLATE[TEMPLATE.rindex("<script>") + 8:TEMPLATE.rindex("</script>")]
 CDIR = "https://www.govinfo.gov/app/details/CDIR-2026-02-20"
+CDIR_2024 = "https://www.govinfo.gov/app/details/CDIR-2024-04-25"
 
 
 def test_every_background_fact_names_its_source():
@@ -29,10 +30,12 @@ def test_every_background_fact_names_its_source():
         for f in b["facts"]:
             assert f["text"] and f["source"] in b["sources"], (sid, f)
             assert f["part"] in ("born", "education", "career", "military", "congress", "elections")
-            assert f["url"].startswith(("https://www.govinfo.gov/", "https://bioguide.congress.gov/", "http://www.wikidata.org/entity/",
-                                        "https://www.senate.gov/states/")), f["url"]
-            if f["source"].startswith("Congressional Directory"):
+            assert f["url"].startswith(("https://www.govinfo.gov/", "https://bioguide.congress.gov/", "https://www.senate.gov/states/",
+                                        "https://www.dgraham.senate.gov/")), f["url"]
+            if f["source"].startswith("Congressional Directory for the 119th"):
                 assert f["url"] == CDIR
+            if f["source"].startswith("Congressional Directory for the 118th"):
+                assert f["url"] == CDIR_2024 and sid in ("R000595", "V000137")
 
 
 def test_service_dates_follow_the_official_senate_record():
@@ -50,6 +53,20 @@ def test_service_dates_follow_the_official_senate_record():
         assert span in f["text"] and f["url"] == f"https://www.senate.gov/states/{st}/senators.htm", f
         assert "official record, checked December 15, 2026" in f["source"]
     assert not any("November 3, 2026" in f["text"] for b in BIOS.values() for f in b["facts"])
+
+
+def test_no_background_fact_rests_on_wikidata_alone():
+    """The 11 Wikidata facts of the handoff were checked on December 15, 2026 and replaced with official wording:
+    Rubio and Vance from the 118th Congress's Directory (they left before the 119th's edition), Darline Graham from
+    her Senate website's biography. Armstrong's birthplace was found in no official or open record we can reach, so
+    only his birth date stays. Rubio's degree is a B.S. in the Directory, not the B.A. Wikidata gave."""
+    assert not any("ikidata" in f["source"] + f["url"] for b in BIOS.values() for f in b["facts"])
+    born = lambda sid: next(f["text"] for f in BIOS[sid]["facts"] if f["part"] == "born")
+    assert born("A000383") == "July 11, 1962" and "McLennan" not in json.dumps(BIOS["A000383"])
+    assert born("V000137") == "Middletown, OH, August 2, 1984"
+    assert any(f["text"].startswith("B.S., political science, University of Florida") for f in BIOS["R000595"]["facts"])
+    assert [f["source"] for f in BIOS["G000608"]["facts"] if f["part"] != "congress"] == [
+        "Senator Darline Graham, official Senate website biography (checked December 15, 2026)"] * 3
 
 
 def test_jurisdiction_covers_exactly_the_sixteen_standing_committees():

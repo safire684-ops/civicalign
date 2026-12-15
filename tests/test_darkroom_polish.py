@@ -87,3 +87,4 @@ def test_a_range_with_no_top_says_at_least():
     assert '<p class="worth__n">at least $5.0 million</p>' in h and "about $" not in h
     assert "no upper limit, so its range has no top and no middle to estimate from. The least it allows is $5M." in h
     assert "2025 yearly report" in h and ">no top<" in h
+    assert "at at least" not in h and "with Test Senator at $5.0M or more, above 0 of them" in h

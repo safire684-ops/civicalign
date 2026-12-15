@@ -1391,7 +1391,7 @@ def site_financial_checks(cfg: Config, pages: dict) -> list[Check]:
 
 
 REFERENCE_HOSTS = ("https://www.govinfo.gov/", "https://bioguide.congress.gov/", "http://www.wikidata.org/entity/", "https://www.wikidata.org/entity/",
-                   "https://www.senate.gov/states/")
+                   "https://www.senate.gov/states/", "https://www.dgraham.senate.gov/")
 
 
 def site_reference_checks(cfg: Config, core: dict) -> list[Check]:
