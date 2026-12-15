@@ -28,5 +28,5 @@ def test_data_dates_note_lists_one_source_per_line_with_the_same_facts():
 
 def test_section_headings_are_consistent():
     assert '<div class="eyebrow">Ideology</div>' not in TEMPLATE
-    for title in ("Senators", "Bills", "Committees", "Senate as a Whole", "About CivicAlign"):
+    for title in ("Senators", "Bills", "Committees", "Senate as a Whole", "About 50degrees"):
         assert f'<h1 class="page-title">{title}</h1>' in TEMPLATE, title
