@@ -473,6 +473,32 @@ the same name and state, Voteview's list of who could vote on that roll call set
   site being up. A senator with no official photo anywhere shows initials and is listed in Data checks; the
   supervisor fails a build where a saved photo changed, is missing, or was swapped for initials.
 
+## Senator sponsorship (December 14, 2026)
+
+Each senator profile has a Sponsorship row in "At a glance" and a full Sponsorship card. The owner approved these
+rules:
+
+- **Which bills.** Senate bills (S.) introduced in this Congress, the same bills and rules as "Legislative Success
+  by Party" on the Senate page. Resolutions are not counted. Each bill counts once, for its primary sponsor.
+- **Same source, same checks.** `build_site.senate_bills` reads the verified GovInfo bill-status archive once and
+  checks it against the saved bill and outcome tables. Both the party rates and the senator counts use it, so the
+  senators' counts add up exactly to the party totals. The build stops if any sponsor or current cosponsor isn't a
+  senator on the site, or if a senator is listed twice as a current cosponsor of one bill.
+- **Stages.** Reported by a Senate committee, passed the Senate, became law: the same definitions as the party
+  rates. Every percentage uses the bills the senator sponsored as its base and shows the exact numerator and
+  denominator. A senator with no sponsored bills gets no percentages.
+- **Passed without a committee report.** Shown separately, with the reason: a committee report isn't required to
+  pass. This is why "passed" can be larger than "reported". Passage among committee-reported bills is shown as its
+  own measure, with its own base.
+- **Cosponsorship.** Counted separately from sponsorship and doesn't change any sponsorship figure. It counts
+  current cosponsorships of Senate bills (S.), grouped by the party of each bill's sponsor as the official record
+  lists it (Democratic, Republican, Independent). Withdrawn cosponsorships aren't counted; their number is shown
+  apart. The card also says how many were original cosponsorships (signed when the bill was introduced).
+- **Bill list.** `data/sponsored.json` lists each senator's sponsored bills, newest first, with introduction date
+  and furthest status on record. It loads only when opened. Each bill links to its CivicAlign page where there is
+  one, otherwise to Congress.gov (the same link form the bill pages use).
+- **Not shown yet.** No comparison with party averages.
+
 ## Who counts as a current senator, term dates, and voting history (December 11, 2026)
 
 - **Current senators** are exactly the senators in the verified roster (`legislators-current.json`, from the
