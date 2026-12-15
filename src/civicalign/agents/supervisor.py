@@ -1360,6 +1360,69 @@ def site_record_checks(cfg: Config, raw: dict, core: dict, extra: dict, store: P
     return out
 
 
+def site_financial_checks(cfg: Config, pages: dict) -> list[Check]:
+    """Separately confirm that published ranges and holdings equal the saved attributed source snapshot."""
+    path = cfg.ideology_dir.parent / "financials" / "senate.json"
+    try:
+        saved = json.loads(path.read_text())
+        published = json.loads(pages["data/financials.json"])
+        rows = saved["entries"]
+        bad = []
+        for sid, r in rows.items():
+            if not re.fullmatch(r"[A-Z][0-9]{6}", sid):
+                bad.append(sid)
+                continue
+            if (r.get("profile_url") != f"https://senatefiles.org/senator/{sid}"
+                or r.get("source_url") != "https://efdsearch.senate.gov/search/"
+                or not isinstance(r.get("year"), int) or r["year"] < 2012
+                or not isinstance(r.get("net_worth"), str)
+                or "$" not in r["net_worth"] or len(r["net_worth"]) > 80):
+                bad.append(sid)
+            for holding in r.get("stocks", []) + r.get("other_holdings", []) + r.get("largest", []):
+                if not all(isinstance(holding.get(k), str) and holding.get(k) for k in ("name", "kind", "owner", "range")):
+                    bad.append(sid)
+        ok = (saved.get("schema") == "civicalign.senate_financials/1"
+              and saved == published and not bad
+              and 'worthCard(s,FIN)' in pages["civicalign.html"].decode())
+        return [Check("Site: financial disclosures sourced and published unchanged", ok,
+                      f"incorrect {bad[:5]}" if bad else f"{len(rows)} disclosed profiles")]
+    except (ValueError, KeyError, TypeError, OSError) as e:
+        return [Check("Site: financial disclosures sourced and published unchanged", False, str(e)[:180])]
+
+
+REFERENCE_HOSTS = ("https://www.govinfo.gov/", "https://bioguide.congress.gov/", "http://www.wikidata.org/entity/", "https://www.wikidata.org/entity/",
+                   "https://www.senate.gov/states/")
+
+
+def site_reference_checks(cfg: Config, core: dict) -> list[Check]:
+    """Backgrounds and committee jurisdictions: the page carries the reference files unchanged, every background fact
+    names its source and links an official or open record, and only the 16 standing committees have a jurisdiction."""
+    ref = cfg.ideology_dir.parent / "reference"
+    try:
+        bios = json.loads((ref / "senator_bios.json").read_text())
+        jur = json.loads((ref / "committee_jurisdiction.json").read_text())
+    except (OSError, ValueError) as e:
+        return [Check("Site: backgrounds and committee jurisdictions read from their reference files", False, str(e)[:180])]
+    sen = {s["id"]: s for s in core["senators"]}
+    com = {c["code"]: c for c in core["committees"]}
+    wrong = [i for i, s in sen.items() if s.get("bio") != bios.get(i)]
+    loose = [i for i, b in bios.items() for f in b["facts"]
+             if not (f.get("text") and f.get("source") and str(f.get("url", "")).startswith(REFERENCE_HOSTS))]
+    unknown = sorted(set(bios) - set(sen))
+    out = [Check("Site: every background equals the reference file, and every fact names its source", not wrong and not loose and not unknown,
+                 f"differ {wrong[:5]}; unsourced {loose[:5]}; not on the site {unknown[:5]}" if wrong or loose or unknown
+                 else f"{sum(1 for s in sen.values() if s.get('bio'))} of {len(sen)} senators have a background; {sum(len(b['facts']) for b in bios.values())} facts")]
+    standing = sorted(c for c in com if c.startswith("SS"))
+    jwrong = [c for c in com if com[c].get("jurisdiction") != jur.get(c)]
+    jbad = [c for c, e in jur.items() if not (e.get("source", {}).get("url", "").startswith("https://www.rules.senate.gov/")
+                                               and (e.get("subjects") or e.get("intro")) and (e.get("summary") or {}).get("approved"))]
+    out.append(Check("Site: what each committee handles is Rule XXV as filed, for exactly the 16 standing committees",
+                     sorted(jur) == standing and len(standing) == 16 and not jwrong and not jbad,
+                     f"file {sorted(jur)[:3]}..; site standing {len(standing)}; differ {jwrong[:5]}; incomplete {jbad[:5]}" if jwrong or jbad or sorted(jur) != standing
+                     else f"{len(jur)} committees, {sum(len(e['subjects']) for e in jur.values())} subjects"))
+    return out
+
+
 def site_checks(cfg: Config = DEFAULT, page_dir: Path | None = None) -> list[Check]:
     from .. import build_site as BS
     from .. import legislative as L
@@ -1382,6 +1445,7 @@ def site_checks(cfg: Config = DEFAULT, page_dir: Path | None = None) -> list[Che
     out += site_bill_detail_checks(cfg, drop, json.loads(pages["data/bill_details.json"]))
     out += site_photo_checks(cfg, core, pages)
     out += site_roster_checks(cfg, core)
+    out += site_financial_checks(cfg, pages) + site_reference_checks(cfg, core)
     out += site_core_checks(cfg, raw, core, BR.active(cfg)["status"]) + site_page_checks(drop, page) + site_reconcile_checks(cfg, raw, drop, core) + site_record_checks(cfg, raw, core, extra)
     where = page_dir if page_dir is not None else DEMO
     if page_dir is None or (where / BS.PAGE).exists():

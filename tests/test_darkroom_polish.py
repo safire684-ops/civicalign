@@ -64,18 +64,26 @@ def worth(entry, others=()):
 
 
 @pytest.mark.skipif(NODE is None, reason="Node runs the page's own code")
-def test_net_worth_shows_the_range_year_and_sources_never_an_estimate():
+def test_the_net_worth_estimate_only_appears_with_its_range_report_year_and_method():
     h = worth({"year": "2025", "filed": "May 15, 2026", "net_worth": "$1.5M – $4.2M"},
               [{"year": "2024", "net_worth": "$10K – $65K"}])
-    assert "$1.5M to $4.2M</p>" in h and "from Test Senator's 2025 yearly report, filed May 15, 2026" in h
-    assert "doesn't estimate a single figure" in h and "Report year: 2025" in h
-    assert "efdsearch.senate.gov" in h and "senatefiles.org" in h
-    assert "about $" not in h and "Estimate" not in h and "estimate</th>" not in h.lower()
-    assert "<th class=\"r\">Report year</th><th class=\"r\">Lowest</th><th class=\"r\">Highest</th></tr>" in h
-    assert "lowest net worth a senator's latest yearly report allows" in h
+    head = h[h.index('<div class="worth__head">'):h.index("</div>", h.index('<div class="worth__head">'))]
+    # the headline estimate, and right under it the range it is the middle of, the report and its year, and the method
+    assert '<p class="worth__n">about $2.9 million</p>' in head
+    assert "The middle of the range Test Senator's 2025 yearly report allows: at least $1.5M, at most $4.2M." in head
+    assert "The report gives each asset and debt as a value band, so no exact figure exists." in head
+    assert head.count("about $") == 1
+    # the table puts every estimate beside the lowest and highest values the report allows, and its year
+    row = re.search(r'<tr class="is-me">(.*?)</tr>', h).group(1)
+    assert ">2025<" in row and ">$1.5M<" in row and ">$4.2M<" in row and ">about $2.9M<" in row
+    assert '<th class="r">Report</th><th class="r">Lowest</th><th class="r">Highest</th><th class="r">Estimate</th>' in h
+    # the sources: the transcription and the official reports
+    assert "efdsearch.senate.gov" in h and "senatefiles.org" in h and "this report was filed May 15, 2026" in h
 
 
 @pytest.mark.skipif(NODE is None, reason="Node runs the page's own code")
-def test_a_range_with_no_top_says_so():
+def test_a_range_with_no_top_says_at_least():
     h = worth({"year": "2025", "net_worth": "$5M – $25M+"})
-    assert "$5M or more</p>" in h and "no upper limit" in h and "about $" not in h
+    assert '<p class="worth__n">at least $5.0 million</p>' in h and "about $" not in h
+    assert "no upper limit, so its range has no top and no middle to estimate from. The least it allows is $5M." in h
+    assert "2025 yearly report" in h and ">no top<" in h

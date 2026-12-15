@@ -26,6 +26,7 @@ from . import factcheck_gate as FG
 from . import health as H
 from . import legislative as L
 from . import photos as PH
+from . import financials as FIN
 from . import record_votes as RV
 from .config import DEFAULT, Config
 from .ideology import bills as BL
@@ -258,6 +259,12 @@ def dates(person: dict, current: dict | None, today: str) -> dict:
     end = max((t["end"] for t in person["terms"]), default=None)
     return {"since": min((t["start"] for t in person["terms"]), default=None), "term_start": None, "term_end": end,
             "left_early": bool(end and end > today)}
+
+
+def reference(cfg: Config, name: str) -> dict:
+    """A hand-kept reference file in data/reference/ ({} when it isn't there)."""
+    path = cfg.ideology_dir.parent / "reference" / name
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 def committee_members(cfg: Config) -> dict[str, list[dict]]:
@@ -673,6 +680,13 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     pics = PH.read_manifest(cfg)["photos"]
     for s in senators:
         s["photo"] = f"photos/{s['id']}.jpg" if s["id"] in pics else None
+    # backgrounds (Congressional Directory, Biographical Directory, Wikidata, each fact with its source) and what each
+    # standing committee handles (Senate Rule XXV, word for word); a senator or committee with no entry gets None
+    bios, jur = reference(cfg, "senator_bios.json"), reference(cfg, "committee_jurisdiction.json")
+    for s in senators:
+        s["bio"] = bios.get(s["id"])
+    for c in committees:
+        c["jurisdiction"] = jur.get(c["code"])
 
     # ---- derived: only what the verified inputs determine ----
     votes = {v["id"]: v for v in all_votes}
@@ -708,7 +722,8 @@ def build(cfg: Config = DEFAULT) -> dict[str, bytes]:
     pages = {"data/derived.json": _dump(derived).encode(), "data/engine_bills.json": _dump(engine_bills).encode(),
              "data/sponsored.json": _dump(sponsored).encode(),
              "data/committee_sponsored.json": _dump(committee_sponsored).encode(),
-             "data/bill_details.json": _dump(bill_details(cfg, L.load(cfg)["bills"])).encode(), "data/supplement.json": _dump(with_record(L.supplement(L.load(cfg), cfg), cfg)).encode()}
+             "data/bill_details.json": _dump(bill_details(cfg, L.load(cfg)["bills"])).encode(), "data/supplement.json": _dump(with_record(L.supplement(L.load(cfg), cfg), cfg)).encode(),
+             "data/financials.json": _dump(FIN.read_snapshot(FIN.snapshot_path(cfg))).encode()}
     bad = PH.verify(cfg)
     if bad:
         raise BP.BuildError("senator photos don't match their records: " + "; ".join(bad[:5]))
