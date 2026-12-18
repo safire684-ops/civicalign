@@ -20,6 +20,7 @@ import hashlib
 import json
 import shutil
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
@@ -98,33 +99,65 @@ class Agent:
     critical: bool = True
     vintage: str = ""          # what the data itself represents, e.g. "2020 wave"
     content_key: callable = sha256_file
+    # A download that breaks or comes back unusable is tried again after a pause (December 2026: one
+    # interrupted GovInfo download stopped a whole daily update). Every attempt must pass exactly the same
+    # checks; a refusal (HTTP 4xx other than 429) is an answer and is not asked again.
+    attempts: int = 3
+    retry_waits: tuple = (15, 60)
 
     def fetch(self, staging: Path) -> Fetched:
         started = time.time()
+        earlier = []
+        for attempt in range(self.attempts):
+            f, worth_retrying = self._fetch_once(staging)
+            if f.ok or not worth_retrying or attempt == self.attempts - 1:
+                break
+            earlier.append(f.message)
+            if self.retry_waits:
+                time.sleep(self.retry_waits[min(attempt, len(self.retry_waits) - 1)])
+        f.seconds = time.time() - started
+        if earlier:
+            f.message += f" (attempt {len(earlier) + 1} of {self.attempts}; earlier: {' | '.join(earlier)})"
+        return f
+
+    def _fetch_once(self, staging: Path) -> tuple[Fetched, bool]:
+        """One download and the full set of checks. Returns the result and whether asking again could help."""
         staging.mkdir(parents=True, exist_ok=True)
         tmp = staging / self.target.name
+        if tmp.exists():
+            tmp.unlink()
+        sent = kind = ""
         try:
             req = urllib.request.Request(self.url, headers=self.headers)
             with urllib.request.urlopen(req, timeout=self.timeout) as r, tmp.open("wb") as out:
+                sent = r.headers.get("Content-Length") if not r.headers.get("Content-Encoding") else ""
+                kind = r.headers.get("Content-Type") or ""
                 shutil.copyfileobj(r, out)
+        except urllib.error.HTTPError as exc:
+            return Fetched(self.name, False, f"fetch failed: {exc}"), exc.code == 429 or exc.code >= 500
         except Exception as exc:
-            return Fetched(self.name, False, f"fetch failed: {exc}", seconds=time.time() - started)
+            return Fetched(self.name, False, f"fetch failed: {exc}"), True
 
         size = tmp.stat().st_size
+        # urllib does not complain when a connection closes early, so compare with what the server said it sent.
+        if sent and sent.isdigit() and size != int(sent):
+            return Fetched(self.name, False, f"download cut short: received {size:,} of {int(sent):,} bytes",
+                           bytes=size), True
         if size < self.min_bytes:
-            return Fetched(self.name, False, f"suspiciously small ({size} bytes)", seconds=time.time() - started)
+            return Fetched(self.name, False, f"suspiciously small ({size} bytes)"), True
         try:
             problem = self.validate(tmp)
         except Exception as exc:
             problem = f"{type(exc).__name__}: {exc}"
         if problem:
-            return Fetched(self.name, False, f"rejected: {problem}", bytes=size, seconds=time.time() - started)
+            got = f"{size:,} bytes" + (f", {kind}" if kind else "")
+            return Fetched(self.name, False, f"rejected: {problem} [{got}]", bytes=size), True
         try:
             key = self.content_key(tmp)
         except Exception as exc:
-            return Fetched(self.name, False, f"content key failed: {exc}", bytes=size, seconds=time.time() - started)
+            return Fetched(self.name, False, f"content key failed: {exc}", bytes=size), True
         return Fetched(self.name, True, f"{size:,} bytes", staged=tmp, bytes=size,
-                       sha256=sha256_file(tmp), content_key=key, seconds=time.time() - started)
+                       sha256=sha256_file(tmp), content_key=key), False
 
     def run(self) -> Result:
         """Fetch and install this one source on its own. Kept for ad-hoc use;
