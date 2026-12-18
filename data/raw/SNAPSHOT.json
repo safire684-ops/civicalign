@@ -1,5 +1,5 @@
 {
- "run_utc": "2026-12-18T14:41:54Z",
+ "run_utc": "2026-12-18T15:00:51Z",
  "accepted": true,
  "sources": [
   {
@@ -14,7 +14,7 @@
    "content_key": "5feec3d07233bc0bee8f93795bbdddfbc7f9d7875a110d0fd009741953883dd1",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "seated senators",
@@ -28,7 +28,7 @@
    "content_key": "8f25323ed63d8277f4a462e7305a8372716a5df8f43befd590f50089dbd0fd49",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "committee rosters",
@@ -42,7 +42,7 @@
    "content_key": "d415a4f92f3b95fba02b1f35141a249214666f610281b61968022c66a7ed7af5",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "committee names",
@@ -56,7 +56,7 @@
    "content_key": "48b461329b1d68e003e13530f142bfd3a614d593242effbadd79e7bdc98fa26a",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "bill flow",
@@ -70,7 +70,7 @@
    "content_key": "7ed6c817332b69259cb4e2ef83ac4e3e1dfd064d3e9253727b617a709c11b500",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "bill flow (House bills)",
@@ -84,7 +84,7 @@
    "content_key": "d3882b8b7effe4adf73117e0c65e543dc30926462e1ba91b45da5c5b5d9f1076",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "floor roll calls",
@@ -98,7 +98,7 @@
    "content_key": "a9ea5413153b8339acb786e5a6e1fed5591374b2f7dbe62c205609ea836b370e",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "senator votes",
@@ -112,7 +112,7 @@
    "content_key": "ce1e3e82e0abae3de848bfe62d0645951c81bea22a1a94cf3d3a7c73db30a620",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "state ideology",
@@ -126,7 +126,7 @@
    "content_key": "3ba4d42dc321fb717f2f86e09074136858753a64a0a546e0c5a468f739cb87e6",
    "changed": false,
    "content_changed_utc": "2026-09-23T13:05:55Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "joint resolutions (Senate)",
@@ -140,7 +140,7 @@
    "content_key": "5c9d444c3f2d344976925d84e0c5028f046b8460192d4ce2ecc78eacaa5c388b",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "joint resolutions (House)",
@@ -154,7 +154,7 @@
    "content_key": "f6790b41395b0cd5060ac6a6ab6b3fe57d2063674fbd8f7c8582afa640ceca64",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "simple resolutions (Senate)",
@@ -168,7 +168,7 @@
    "content_key": "5d8178bc5eb7c7e680c669a89af12aaf04d3593a448a920b8ed90ae737cff49d",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "concurrent resolutions (Senate)",
@@ -182,7 +182,7 @@
    "content_key": "18897b40b692fdd8de073689745b016a9e5c0ebb738661dee61fff56a3dda700",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "concurrent resolutions (House)",
@@ -196,7 +196,7 @@
    "content_key": "b62ada2f814b209ade53351b5ac98248a76b18069e3d0474a4136e34ea9a9cee",
    "changed": false,
    "content_changed_utc": "2026-12-18T14:20:09Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   },
   {
    "name": "state populations",
@@ -210,7 +210,7 @@
    "content_key": "b8b50bd345d8a5f33d5c8a28c95aeaa0a50971356f000d9b48276a65fd9022a7",
    "changed": false,
    "content_changed_utc": "2026-09-23T13:05:55Z",
-   "checked_utc": "2026-12-18T14:41:54Z"
+   "checked_utc": "2026-12-18T15:00:51Z"
   }
  ]
 }
