@@ -1,0 +1,81 @@
+{
+ "about": "Official U.S. Senate records that take priority over the community roster (unitedstates/congress-legislators) and the legislative files when they disagree. Owner decision of December 13, 2026 (Issue #33): use the official Senate record when there is a confirmed discrepancy, and use the official Senate committee list for Kevin Hern until the roster catches up. Every entry names its official source and the date it was checked; nothing here is inferred. A committee entry is used only while the community roster doesn't list that member, so it retires itself when the roster catches up.",
+ "sources": {
+  "ok_senators": {
+   "url": "https://www.senate.gov/states/OK/senators.htm",
+   "title": "U.S. Senate: States in the Senate | Oklahoma Senators"
+  },
+  "oh_senators": {
+   "url": "https://www.senate.gov/states/OH/senators.htm",
+   "title": "U.S. Senate: States in the Senate | Ohio Senators"
+  },
+  "assignments": {
+   "url": "https://www.senate.gov/general/committee_assignments/assignments.htm",
+   "title": "U.S. Senate: Committee Assignments of the 119th Congress"
+  },
+  "sshr": {
+   "url": "https://www.senate.gov/general/committee_membership/committee_memberships_SSHR.htm",
+   "title": "U.S. Senate: Committee on Health, Education, Labor, and Pensions"
+  }
+ },
+ "service_end": {
+  "A000383": {
+   "name": "Alan Armstrong",
+   "state": "OK",
+   "term_end": "2026-11-30",
+   "source_had": "2027-01-03",
+   "official_record": "Oklahoma, Class 2: Alan Armstrong (R), Mar. 24, 2026 to Nov. 30, 2026, Appointed. Kevin Hern sworn into office on November 30, 2026.",
+   "sources": [
+    "ok_senators"
+   ],
+   "verified": "2026-12-13"
+  },
+  "V000137": {
+   "name": "J.D. Vance",
+   "state": "OH",
+   "term_end": "2025-01-10",
+   "source_had": "2025-01-09",
+   "official_record": "Ohio, Class 1: J. D. Vance (R), Jan. 3, 2023 to Jan. 10, 2025. Footnote: Resigned Jan. 10, 2025, having been elected vice president of the United States on Nov. 5, 2024.",
+   "sources": [
+    "oh_senators"
+   ],
+   "verified": "2026-12-13"
+  },
+  "H001104": {
+   "name": "Jon Husted",
+   "state": "OH",
+   "term_end": "2026-12-15",
+   "source_had": "2026-11-03",
+   "official_record": "Ohio, Class 3: Jon Husted (R), Jan. 21, 2025 to Dec. 15, 2026, Appointed. Next row: Sherrod Brown (D), Dec. 15, 2026 to Present.",
+   "sources": [
+    "oh_senators"
+   ],
+   "verified": "2026-12-17",
+   "checked_utc": "2026-12-18T03:28:30Z",
+   "note": "The official page lists Sherrod Brown (D) in this seat from December 15, 2026. The legislative files, made on October 29, 2026, gave November 3, 2026 as his last day. Owner approved this entry on December 17, 2026."
+  }
+ },
+ "committee_members": {
+  "SSHR": {
+   "H001082": {
+    "name": "Kevin Hern",
+    "state": "OK",
+    "committee": "Health, Education, Labor, and Pensions",
+    "side": "majority",
+    "rank": 12,
+    "title": null,
+    "official_record": "Committee on Health, Education, Labor, and Pensions: Majority Members (12), listed 12th: Hern, Kevin (OK). Committee Assignments of the 119th Congress: Hern, Kevin (R-OK), Committee on Health, Education, Labor, and Pensions; Committee on Indian Affairs.",
+    "note": "The site lists standing committees only, so his Indian Affairs seat isn't shown (as for every senator).",
+    "sources": [
+     "assignments",
+     "sshr"
+    ],
+    "verified": "2026-12-13",
+    "verified_utc": "2026-12-13T22:20:00Z",
+    "rechecked_utc": "2026-12-14T01:19:46Z",
+    "membership_date_basis": "Checked twice on December 13, 2026 (Eastern), the date of the site's data snapshot: both official pages list him. The Senate pages don't show when he was assigned, so, as for every committee membership, CivicAlign records the date it observed him on the official list, never an appointment date.",
+    "effect": "Counting him changes this committee's midpoint (the median of its seated members with a score) because the membership list was corrected; no senator's voting score changed, and the midpoint rule is unchanged. December 13, 2026 snapshot: 47.4 to 56.2 on the site's 0-100 scale (22 to 23 members). December 18, 2026 snapshot, after Jon Husted left the committee on December 15: 38.7 to 47.4 (21 to 22 members)."
+   }
+  }
+ }
+}
