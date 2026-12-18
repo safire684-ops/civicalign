@@ -34,7 +34,7 @@ After that it runs every Monday on its own. Your computer doesn't need to be on.
 - Then they set it as the repository variable `CIVICALIGN_DROP_URL`. From then on, the daily run imports
   each newer export after checking every file's hash, the counts in `meta.json`, every ID link, and that
   no earlier vote, bill or nomination has disappeared. Anything wrong keeps the last good export.
-- The independent supervisor and all tests run before anything is published, and a "CivicAlign data alert"
+- The independent supervisor and all tests run before anything is published, and a "50degrees data alert"
   issue opens when the legislative data is more than 14 days old.
 
 ## Questions only you can answer

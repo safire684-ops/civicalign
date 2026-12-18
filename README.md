@@ -1,4 +1,4 @@
-# CivicAlign
+# 50degrees
 
 A Senate accountability tool made of two separate engines:
 
@@ -99,7 +99,7 @@ calculated.
 Senate bills (S.) of the current Congress that passed the Senate and those that
 were enacted, grouped by the primary sponsor's side of the Voteview scale
 (negative or positive `nominate_dim1`). The groups describe the sponsor's voting
-record, not the bill: CivicAlign does not classify any bill as liberal or
+record, not the bill: 50degrees does not classify any bill as liberal or
 conservative, and no model is used. Every count lists its exact bills, read from
 each bill's official GovInfo bill-status record. The counts do not show that the
 Senate's average, or any senator, caused a bill to pass.
@@ -110,7 +110,7 @@ For each standing committee: the median score of its current members, and the
 committee median minus the Senate median (sign kept). Descriptive only: where a
 committee's members sit says nothing on its own about what the committee did or
 decided. Committee names come from the official congress-legislators committee
-list (`committees-current.json`). Membership dates are the dates CivicAlign
+list (`committees-current.json`). Membership dates are the dates 50degrees
 observed them, not official appointment dates. No committee-to-public drift is
 calculated while the national estimate is unresolved.
 

@@ -1,4 +1,4 @@
-# CivicAlign fact checker
+# 50degrees fact checker
 
 An independent check of what the published website says, against the official sources. It **only reports**.
 It never changes the website: every correction needs a person's approval.
@@ -6,7 +6,7 @@ It never changes the website: every correction needs a person's approval.
 ## Why it's independent
 
 - It reads the **published website** the way a visitor's browser does, plus the official sources directly.
-- It doesn't use CivicAlign's code, its stored copies of the sources, or its own verification checks. A test
+- It doesn't use 50degrees's code, its stored copies of the sources, or its own verification checks. A test
   fails if it ever imports them. A mistake in the site's pipeline therefore can't hide a mistake here.
 - It uses only Python's standard library, public sources and no keys. It costs nothing to run.
 
@@ -59,7 +59,7 @@ Each report also lists:
 
 Where reports appear:
 - the daily run page and the run's files (`report.md`, `report.json`, kept 90 days);
-- one GitHub issue, **CivicAlign fact-check report**. The issue stays open while anything needs review or any check
+- one GitHub issue, **50degrees fact-check report**. The issue stays open while anything needs review or any check
   didn't run, and closes itself after a fully clean run.
 
 ## AI-written claims: the owner's policy (2026-12-12)

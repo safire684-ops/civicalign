@@ -181,7 +181,7 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
 <a class="skip" href="#senators">Skip to your senators</a>
 <header class="topbar">
   <div class="barin">
-    <a class="brand" href="#top">CivicAlign</a>
+    <a class="brand" href="#top">50degrees</a>
     <nav aria-label="Sections">
       <ul>
         <li><a href="#senators">Your senators</a></li>
@@ -205,7 +205,7 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
 
 <main class="page" id="top">
   <section class="hero" aria-labelledby="title">
-    <p class="eyebrow">CivicAlign &middot; <span id="congress"></span> Congress</p>
+    <p class="eyebrow">50degrees &middot; <span id="congress"></span> Congress</p>
     <h1 id="title">Where do your senators stand?</h1>
     <p class="lede">See how your senators vote, what the Senate passed, and which bills committees handle.</p>
     <div class="choose">
@@ -256,9 +256,9 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
       <div class="dpanel" id="cant" hidden><div class="din" id="cant-body"></div></div>
     </div>
     <div class="disc">
-      <button type="button" class="dbtn" aria-expanded="false" aria-controls="works"><span>How CivicAlign works</span><i aria-hidden="true"></i></button>
+      <button type="button" class="dbtn" aria-expanded="false" aria-controls="works"><span>How 50degrees works</span><i aria-hidden="true"></i></button>
       <div class="dpanel" id="works" hidden><div class="din">
-        <p>CivicAlign collects public government data, checks it independently, and turns it into plain-language explanations.</p>
+        <p>50degrees collects public government data, checks it independently, and turns it into plain-language explanations.</p>
         <ul class="plain-list">
           <li><strong>Where the data comes from:</strong> Voteview (UCLA) for how members of Congress have voted on recorded roll calls; the official GovInfo bill-status records for Senate bills, their sponsors and committee actions; the U.S. Census Bureau for state populations; the American Ideology Project survey for each state’s public; and the public congress-legislators roster for senators, parties and committee membership.</li>
           <li><strong>Updated daily:</strong> the site refreshes every day from those sources.</li>
@@ -505,7 +505,7 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
   function votersPanel(st){
     var pub=st.senators[0].state_public_estimate, on=st.senators[0].state_on_senator_scale, dist=st.senators[0].distance;
     return disc('What about '+st.name+'’s voters?',
-      '<p>Surveys estimate the political views of each state’s public. The survey uses a different measurement from senators’ voting records, so CivicAlign does not put them on the same line or compare them.</p>'+
+      '<p>Surveys estimate the political views of each state’s public. The survey uses a different measurement from senators’ voting records, so 50degrees does not put them on the same line or compare them.</p>'+
       disc('See the survey estimate',function(){
         return rawList([[st.name+'’s public (survey units, not the voting scale)',rawv(pub)+(pub.se?' ± '+esc(pub.se):'')],['Survey period',esc(pub.period||'')]])+
           '<p class="muted">'+esc(pub.u)+'. A different measurement system: no distance between a senator and the state’s public is calculated.</p>'+
@@ -555,7 +555,7 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
       '<p>'+cnt(E.public_law_number_recorded)+' have public-law numbers; '+cnt(E.public_law_number_pending)+' were signed by the President and are waiting for one.</p>'+
       '<p>Becoming law also depends on the House and the President, not only on the Senate.</p>'+seeOutcome(E,true)+
       disc('What does this mean?',
-        '<p>CivicAlign is not deciding whether a bill itself is liberal or conservative. Each bill is grouped only by the DW-NOMINATE voting score of the senator who sponsored it. A negative sponsor score appears on the liberal side of Voteview’s scale; a positive score appears on the conservative side.</p>'+
+        '<p>50degrees is not deciding whether a bill itself is liberal or conservative. Each bill is grouped only by the DW-NOMINATE voting score of the senator who sponsored it. A negative sponsor score appears on the liberal side of Voteview’s scale; a positive score appears on the conservative side.</p>'+
         '<p>This gives readers a simple way to see the voting positions of the senators whose bills moved through the Senate, without using AI to guess the ideology of the legislation.</p>'+
         '<p>These counts do not prove that the Senate’s ideological average caused these bills to pass.</p>')+
       disc('How is this calculated?',function(){
@@ -583,7 +583,7 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
         '<p>That is a difference of '+esc(d.pts)+' points. '+esc(W.shift_detail)+'</p>'+
         disc('What does this mean?',
           '<p>Population weighting gives senators from larger states more weight and senators from smaller states less weight. The two senators from the same state split that state’s population weight evenly.</p>'+
-          '<p>This describes Senate voting records and state populations only. It does not tell us which laws passed, what voters believe, or why Congress made a decision. This weighting method is still a CivicAlign candidate method, not a final scientific standard.</p>')+
+          '<p>This describes Senate voting records and state populations only. It does not tell us which laws passed, what voters believe, or why Congress made a decision. This weighting method is still a 50degrees candidate method, not a final scientific standard.</p>')+
         disc('How is this calculated?',function(){
           return rawList([['Senate average, each senator counted equally (Voteview score)',rawv(pl)],['Senate average, weighted by population (Voteview score)',rawv(w)],
                           ['Difference (Voteview score)',rawv(d)],['Senators included',cnt(P5.active)],
@@ -624,7 +624,7 @@ code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
       (Wr.v?'<p>'+cnt(Wr)+' of these '+(Wr.v===1?'was':'were')+' sent back without first being recorded as sent here. '+NOT_A_SUBSET+'</p>':'')+
       seeCommittee(c.code,'reported',P)+
       disc('What does this mean?',
-        '<p>This shows which senators sponsored the bills that moved through this committee. CivicAlign is not deciding whether the bills themselves are liberal or conservative. The groups are based only on the DW-NOMINATE voting score of each bill’s primary sponsor.</p>'+
+        '<p>This shows which senators sponsored the bills that moved through this committee. 50degrees is not deciding whether the bills themselves are liberal or conservative. The groups are based only on the DW-NOMINATE voting score of each bill’s primary sponsor.</p>'+
         '<p>These counts do not show why a committee reported or did not report any bill.</p>')+
       disc('How is this calculated?',function(){
         return rawList(zeroUnknown(R,'sent here').concat(zeroUnknown(P,'sent back'),[['Sent back without a recorded referral',cnt(Wr)]]))+

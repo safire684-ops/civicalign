@@ -60,8 +60,8 @@ SOURCES = {
     "aip": {"name": I.AIP, "stored_in": "constituency_ideology", "citation": f"Tausanovitch and Warshaw, {I.AIP_URL}"},
     "census": {"name": I.CENSUS, "stored_in": "state_population", "citation": None},
     "committees": {"name": I.COMMITTEES, "stored_in": "committee_membership_events", "citation": None},
-    "bridge": {"name": "CivicAlign bridge registry (bridge.py)", "stored_in": "ideology_bridge", "citation": None},
-    "national": {"name": "CivicAlign national public estimate (national.py): UNRESOLVED", "stored_in": None, "citation": None},
+    "bridge": {"name": "50degrees bridge registry (bridge.py)", "stored_in": "ideology_bridge", "citation": None},
+    "national": {"name": "50degrees national public estimate (national.py): UNRESOLVED", "stored_in": None, "citation": None},
     "billstatus": {"name": "GovInfo bill-status bulk data (BILLSTATUS), Senate bills of the Congress",
                    "stored_in": "bill_sponsor_classifications and senate_bill_outcomes", "citation": None},
 }
@@ -92,7 +92,7 @@ NO_NATIONAL = ("needs a national public estimate, whose definition is unresolved
 COMMITTEE_LIMITS = (
     "Descriptive only: where a committee's current members sit compared with the Senate. It says nothing about what "
     "a committee did or decided, or why any bill passed or failed.",
-    "Membership is what CivicAlign observed in a source snapshot on the stated date, not an official appointment date.",
+    "Membership is what 50degrees observed in a source snapshot on the stated date, not an official appointment date.",
     "With an even number of members whose two middle members sit on opposite sides of the party gap, the median falls "
     "where no member sits.",
     "Standing committees only; subcommittees, select and joint committees are not included.",
@@ -119,7 +119,7 @@ OUTCOME_LIMITS = (
     "The counts change as the Senate acts; the record is refreshed daily from the official bill-status data.",
 )
 SPONSOR_LIMITS = (
-    "The grouping describes the primary sponsor's voting record, not the content or ideology of the bill; CivicAlign "
+    "The grouping describes the primary sponsor's voting record, not the content or ideology of the bill; 50degrees "
     "does not decide whether a bill itself is liberal or conservative.",
     "Only the primary sponsor counts; cosponsors, including those from the other party, are not considered.",
     "The sponsor's score is their career-long Voteview nominate_dim1, relative to other members of Congress.",
@@ -170,7 +170,7 @@ ENTRIES = (
            "On the survey's own scale: it cannot be compared with senator scores, and no distance between them is shown.",
            "An estimate with uncertainty: the standard error is shown beside it.",
            "Wave 2020 pools survey responses from its stated survey period, not a single day.",
-           "Which population it describes (adults, citizens or voters) is defined by the American Ideology Project, not by CivicAlign.",
+           "Which population it describes (adults, citizens or voters) is defined by the American Ideology Project, not by 50degrees.",
        ), not_available="no American Ideology Project estimate for the state in the configured wave",
        extra_fields=["standard_error", "survey_period"]),
     _e("p4.state_on_senator_scale", "State public on the senator scale", 4, ["senator_state"], "main", "quantity",

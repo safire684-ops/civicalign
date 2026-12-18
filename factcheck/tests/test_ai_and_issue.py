@@ -361,6 +361,16 @@ class Issue(unittest.TestCase):
         self.assertEqual(issue.apply(a_report(1), "run", call), "updated")
         self.assertEqual(log[-1][0], "issues/30")
 
+    def test_an_issue_opened_under_the_old_name_is_found_and_retitled(self):
+        log, call = self.calls([{"number": 23, "title": "CivicAlign fact-check report"}])
+        self.assertEqual(issue.TITLE, "50degrees fact-check report")
+        self.assertEqual(issue.apply(a_report(1), "run", call), "updated")
+        self.assertEqual((log[-1][0], log[-1][2]["title"]), ("issues/23", issue.TITLE))
+        self.assertFalse(any(m == "POST" for _, m, _ in log))
+        log, call = self.calls([{"number": 23, "title": issue.TITLE}])
+        issue.apply(a_report(1), "run", call)
+        self.assertNotIn("title", log[-1][2])
+
     def test_a_check_that_didnt_run_keeps_it_open_and_a_clean_run_closes_it(self):
         log, call = self.calls([{"number": 30, "title": issue.TITLE}])
         self.assertEqual(issue.apply(a_report(0, all_ran=False), "", call), "updated")

@@ -1,11 +1,11 @@
-# CivicAlign's independent fact checker (factcheck/, see factcheck/README.md).
+# 50degrees's independent fact checker (factcheck/, see factcheck/README.md).
 #
 # It reads the PUBLISHED website and the official sources directly (Voteview, the congress-legislators roster,
 # GovInfo bill text and bill status, the U.S. Code, the Federal Register, the Census file) and compares them by
 # fixed rules. It shares no code with the daily update and never reads its build or its checks.
 #
 # It only reports. It can't change the website: this workflow has no permission to write to the repository
-# or to Pages. Findings go to the run page, the run's files and one GitHub issue, "CivicAlign fact-check report".
+# or to Pages. Findings go to the run page, the run's files and one GitHub issue, "50degrees fact-check report".
 #
 # The AI stage (Claude reviewing AI-written bill facts) doesn't run here: it uses the owner's Claude Code
 # sign-in on their own computer, at no extra cost. This report shows its committed results and what it hasn't

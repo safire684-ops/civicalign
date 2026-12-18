@@ -269,7 +269,7 @@ def test_pillar5_plain_language_card():
                  "Population weighting gives senators from larger states more weight and senators from smaller states less "
                  "weight. The two senators from the same state split that state’s population weight evenly.",
                  "This describes Senate voting records and state populations only. It does not tell us which laws passed, what "
-                 "voters believe, or why Congress made a decision. This weighting method is still a CivicAlign candidate "
+                 "voters believe, or why Congress made a decision. This weighting method is still a 50degrees candidate "
                  "method, not a final scientific standard."):
         assert text in s, text
     for claim in ("because", "caused", "led to", "resulted in", "biased", "extreme", "unfair", "fair"):
@@ -500,7 +500,7 @@ def test_survey_period_measurement_date_and_observed_dates_are_shown(data):
 
 def test_the_two_measurement_systems_are_described_as_separate(pages):
     text = visible_text(pages["senator-check.html"])
-    assert "The survey uses a different measurement from senators’ voting records, so CivicAlign does not put them on the same line or compare them." in text
+    assert "The survey uses a different measurement from senators’ voting records, so 50degrees does not put them on the same line or compare them." in text
     assert "no distance between a senator and the state’s public is calculated" in text
 
 
@@ -602,7 +602,7 @@ def test_approved_scorecard_wording():
     for text in ("Passed the Senate: who sponsored them", "Became law", "' passed the Senate in the '",
                  "' become law.", "Grouped by who sponsored each bill, not by what the bill says.",
                  "' have public-law numbers; '",
-                 "CivicAlign is not deciding whether a bill itself is liberal or conservative. Each bill is grouped only by the "
+                 "50degrees is not deciding whether a bill itself is liberal or conservative. Each bill is grouped only by the "
                  "DW-NOMINATE voting score of the senator who sponsored it. A negative sponsor score appears on the liberal side of "
                  "Voteview’s scale; a positive score appears on the conservative side.",
                  "This gives readers a simple way to see the voting positions of the senators whose bills moved through the Senate, "

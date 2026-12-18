@@ -65,7 +65,7 @@ update, the health report names them, and every run asks again until the photo a
 photo keep it. "No official photo" still means only that the sources answered and have none.
 
 **Watch during the first week:**
-- The [data alert issue](https://github.com/safire684-ops/civicalign/issues?q=%22CivicAlign+data+alert%22) and each daily run's "Data checks" summary.
+- The [data alert issue](https://github.com/safire684-ops/civicalign/issues?q=%22data+alert%22) and each daily run's "Data checks" summary.
 - New senators, vacancies and senators awaiting a score are listed in the snapshot check's output.
 - If a run fails, the last good site stays published and the alert says why.
 
