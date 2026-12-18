@@ -195,7 +195,9 @@ Committee names come from the official congress-legislators committee list
 (`committees-current.json`); the short name shown is the official name without
 its "Senate Committee on (the)" prefix, and a name of any other form stops the
 ingest rather than being guessed. Membership comes from congress-legislators
-`committee-membership-current.json`. Its changes are stored as observed events
+`committee-membership-current.json`, plus any member the official Senate committee list names that it doesn't list
+yet (`data/legislative/senator_corrections.json`, see "Official Senate records" below; such a membership is stored with
+the Senate page as its source). Its changes are stored as observed events
 (joined, left, role changed) dated when CivicAlign first retrieved content
 showing them — observed dates, never official appointment dates; the first
 observation of a committee is marked as a baseline, since membership may have
@@ -548,6 +550,34 @@ the owner's review. The rules:
   Press Gallery's lists of senators-elect and the Senate's Class II list. A departure is never inferred from a term end
   date: a seated senator with no entry keeps the plain "Current term ends …" label. No successor or date is stated
   unless an official source gives it. An entry is shown only while that senator is on the current roster.
+- **Official Senate records over the community roster (approved by the owner, December 13, 2026, Issue #33).** When an
+  official senate.gov page and the community roster or the legislative files disagree, the official record is used. These
+  records are kept by hand in `data/legislative/senator_corrections.json`; each names its senate.gov source, quotes what
+  it shows, and gives the date it was checked, and the build refuses an entry without them. The first entries were
+  checked on December 13, 2026, and Jon Husted's on December 17, 2026:
+  - Alan Armstrong (R-OK): last day **November 30, 2026** (the Senate's Oklahoma page: appointed, served March 24 to
+    November 30, 2026; Kevin Hern was sworn in that day). The legislative files gave January 3, 2027.
+  - J.D. Vance (R-OH): last day **January 10, 2025** (the Senate's Ohio page: resigned January 10, 2025, having been
+    elected vice president). The legislative files gave January 9, 2025.
+  - Jon Husted (R-OH): last day **December 15, 2026** (the Senate's Ohio page: appointed, served January 21, 2025 to
+    December 15, 2026; the next row, Sherrod Brown (D), begins December 15, 2026). The legislative files, made on
+    October 29, 2026, gave November 3, 2026. Approved by the owner on December 17, 2026.
+  - Kevin Hern (R-OK): member of the **Health, Education, Labor, and Pensions** committee, listed 12th of 12 majority
+    members (the Senate's committee membership page and its list of committee assignments of the 119th Congress). The
+    community roster still lists only his former House committees. This entry is used only while the roster doesn't
+    list him on that committee, so it retires itself when the roster catches up; the health report then says it can be
+    removed, and asks for a recheck by hand if it is still in use after 30 days. The Senate also lists him on Indian
+    Affairs, which isn't shown because the site lists standing committees only.
+  Hern's membership was checked twice on December 13, 2026, the date of the data snapshot, against both official pages.
+  The Senate pages don't show when he was assigned, so, as for every membership, the stored date is the date CivicAlign
+  observed him on the official list, not an appointment date.
+  **Effect on the committee midpoint (approved by the owner, December 13, 2026).** Counting Hern changes the midpoint
+  of the Health, Education, Labor, and Pensions committee because its membership list was corrected. No senator's
+  voting score changed, and the calculation is unchanged: the midpoint is still the median of the committee's seated
+  members with a score. On the December 13, 2026 snapshot it moved from 47.4 to 56.2 on the site's 0-100 scale
+  (−0.051 to 0.124 on Voteview's scale; 22 to 23 members). Jon Husted left the committee when his Senate service ended
+  on December 15, 2026, so on the December 18 snapshot it moves from 38.7 to 47.4 (−0.226 to −0.051; 21 to 22
+  members).
 - **Votes behind a position:** for each senator the site shows how many votes Voteview's DW-NOMINATE estimate
   uses, summed over every Congress and chamber in Voteview's member file. DW-NOMINATE places House and Senate members on
   one scale, so a new senator who served in the House has those votes behind their position too. Voteview counts only
