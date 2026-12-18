@@ -1,4 +1,4 @@
-"""Keep one GitHub issue, "CivicAlign fact-check report", showing the latest report.
+"""Keep one GitHub issue, "50degrees fact-check report", showing the latest report.
 
 It stays open while anything needs review or any check didn't run, and closes itself when a run is fully clean.
 It reports only: it never touches the website. Needs GH_TOKEN and GITHUB_REPOSITORY; RUN_URL links the run.
@@ -11,7 +11,8 @@ import urllib.request
 
 from .report import markdown
 
-TITLE = "CivicAlign fact-check report"
+TITLE = "50degrees fact-check report"
+OLD_TITLES = ("CivicAlign fact-check report",)      # the site's earlier name: an open issue under it is found and retitled
 MAX_BODY = 60000
 
 
@@ -38,10 +39,10 @@ def body(rep: dict, run_url: str) -> str:
 
 def apply(rep: dict, run_url: str = "", call=api) -> str:
     """"opened", "updated", "closed" or "nothing"."""
-    existing = [i for i in call("issues?state=open&per_page=100") if i["title"] == TITLE and "pull_request" not in i]
+    existing = [i for i in call("issues?state=open&per_page=100") if i["title"] in (TITLE, *OLD_TITLES) and "pull_request" not in i]
     if needs_attention(rep):
         if existing:
-            call(f"issues/{existing[0]['number']}", "PATCH", {"body": body(rep, run_url)})
+            call(f"issues/{existing[0]['number']}", "PATCH", {"body": body(rep, run_url), **({"title": TITLE} if existing[0]["title"] != TITLE else {})})
             return "updated"
         call("issues", "POST", {"title": TITLE, "body": body(rep, run_url)})
         return "opened"

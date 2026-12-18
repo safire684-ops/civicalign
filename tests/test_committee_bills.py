@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = (ROOT / "src" / "civicalign" / "templates" / "senator-check.template.html").read_text()
 CLASSES = ("LIBERAL_SPONSOR", "CONSERVATIVE_SPONSOR", "ZERO_SCORE_SPONSOR", "UNKNOWN")
 PARTS = ("referred", "reported")
-MEANING = ("This shows which senators sponsored the bills that moved through this committee. CivicAlign is not deciding "
+MEANING = ("This shows which senators sponsored the bills that moved through this committee. 50degrees is not deciding "
            "whether the bills themselves are liberal or conservative. The groups are based only on the DW-NOMINATE voting "
            "score of each bill’s primary sponsor.")
 NOT_A_SUBSET = ("A committee can sometimes report a bill that was not first recorded as referred to that committee, so the "

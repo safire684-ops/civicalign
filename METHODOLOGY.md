@@ -31,7 +31,7 @@ Engine A (Pillar 1: vote bindings and source packets) is documented in
 8. No evaluative labels, no ordering of politicians by score, and no causal
    claims about what a committee or the Senate did.
 9. Bill counts group bills by their primary sponsor's voting position only. A
-   sponsor's position is never presented as the bill's ideology, and CivicAlign
+   sponsor's position is never presented as the bill's ideology, and 50degrees
    does not classify any bill as liberal or conservative.
 10. No LLM or other model is used anywhere in Engine B: every classification is
    fixed arithmetic or fixed text matching on official records.
@@ -196,7 +196,7 @@ Committee names come from the official congress-legislators committee list
 its "Senate Committee on (the)" prefix, and a name of any other form stops the
 ingest rather than being guessed. Membership comes from congress-legislators
 `committee-membership-current.json`. Its changes are stored as observed events
-(joined, left, role changed) dated when CivicAlign first retrieved content
+(joined, left, role changed) dated when 50degrees first retrieved content
 showing them — observed dates, never official appointment dates; the first
 observation of a committee is marked as a baseline, since membership may have
 begun earlier.
@@ -250,7 +250,7 @@ bill-status record is matched to that senator's `nominate_dim1` in the verified
   reason.
 
 **This is not bill ideology.** The group describes the sponsor's voting record,
-never the content of the bill. CivicAlign does not decide whether any bill is
+never the content of the bill. 50degrees does not decide whether any bill is
 liberal or conservative, and the page never says "liberal bills" or
 "conservative bills". Only the primary sponsor counts; cosponsors, including
 those from the other party, are not considered. The sponsor's score is their
@@ -407,7 +407,7 @@ it. The details are in `docs/ENGINE_B_DATA_FLOW.md`.
   propagated (no per-member standard errors are published).
 - The survey estimate is a model estimate with a standard error, pooled over
   its survey period; which population it describes (adults, citizens, voters)
-  is defined by the American Ideology Project, not by CivicAlign.
+  is defined by the American Ideology Project, not by 50degrees.
 - There is no bridge between the two scales, so the central Pillar 4 and
   Pillar 5 comparisons with the public cannot be made yet.
 - The Pillar 5 weighting counts residents, not voters, and both methods are
@@ -454,7 +454,7 @@ the same name and state, Voteview's list of who could vote on that roll call set
 
 - **Sponsor, official summary, latest action, short title, latest text.** Read from GovInfo's bill-status XML for
   every measure on the site (`build_site.bill_record`), published as `data/bill_details.json`. Summaries are the
-  Congressional Research Service's own text, shown in full with the version and date they describe; CivicAlign
+  Congressional Research Service's own text, shown in full with the version and date they describe; 50degrees
   never writes or shortens one into new words. A bill with no summary says "Not available". The supervisor
   (`site_bill_detail_checks`) re-reads each file with regular expressions and fails the run on any difference.
 - **What a Yes or No meant** on a bill page is the `meaning` of its main direct vote (fixed rules, not AI). If no
@@ -499,7 +499,7 @@ rules:
   lists it (Democratic, Republican, Independent). Withdrawn cosponsorships aren't counted; their number is shown
   apart. The card also says how many were original cosponsorships (signed when the bill was introduced).
 - **Bill list.** `data/sponsored.json` lists each senator's sponsored bills, newest first, with introduction date
-  and furthest status on record. It loads only when opened. Each bill links to its CivicAlign page where there is
+  and furthest status on record. It loads only when opened. Each bill links to its 50degrees page where there is
   one, otherwise to Congress.gov (the same link form the bill pages use).
 - **Not shown yet.** No comparison with party averages.
 

@@ -184,6 +184,19 @@ def test_a_second_problem_updates_the_same_alert():
     assert log[-1][0] == "issues/7" and log[-1][1] == "PATCH"
 
 
+def test_an_alert_opened_under_the_old_name_is_found_and_retitled():
+    log, call = calls_with([{"number": 18, "title": "CivicAlign data alert"}])
+    assert ALERT.TITLE == "50degrees data alert"
+    assert ALERT.apply(["bad"], "", call) == "updated"
+    assert log[-1][0] == "issues/18" and log[-1][1] == "PATCH" and log[-1][2]["title"] == ALERT.TITLE
+    assert not any(m == "POST" for _, m, _ in log)          # never a second alert beside the old one
+    log, call = calls_with([{"number": 18, "title": ALERT.TITLE}])
+    ALERT.apply(["bad"], "", call)
+    assert "title" not in log[-1][2]                          # already renamed: the title is left alone
+    log, call = calls_with([{"number": 18, "title": "CivicAlign data alert"}])
+    assert ALERT.apply([], "", call) == "closed"
+
+
 def test_a_clean_run_closes_the_alert():
     log, call = calls_with([{"number": 7, "title": ALERT.TITLE}])
     assert ALERT.apply([], "", call) == "closed" and log[-1][2] == {"state": "closed"}

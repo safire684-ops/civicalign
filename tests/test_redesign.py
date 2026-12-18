@@ -404,7 +404,7 @@ def test_each_answer_has_a_quiet_source_line_without_technical_detail():
 
 
 def test_how_civicalign_works_explains_the_pipeline_plainly():
-    assert "<p>CivicAlign collects public government data, checks it independently, and turns it into plain-language explanations.</p>" in TEMPLATE
+    assert "<p>50degrees collects public government data, checks it independently, and turns it into plain-language explanations.</p>" in TEMPLATE
     for text in ("<strong>Where the data comes from:</strong>", "<strong>Updated daily:</strong>",
                  "<strong>Checked before publishing:</strong> a separate checker recounts every published number",
                  "<strong>No AI:</strong> no AI is used to classify the political data."):

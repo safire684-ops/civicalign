@@ -15,7 +15,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
-TITLE = "CivicAlign data alert"
+TITLE = "50degrees data alert"
+OLD_TITLES = ("CivicAlign data alert",)      # the site's earlier name: an open issue under it is found and retitled
 HEALTH = Path(__file__).resolve().parent.parent / "data" / "processed" / "health.json"
 # Written by the snapshot check (civicalign.agents.verify) when it stops a run, so the alert says which check failed.
 SNAPSHOT_FAILED = HEALTH.parent / "snapshot_checks_failed.json"
@@ -77,7 +78,7 @@ def api(path: str, method: str = "GET", payload: dict | None = None):
 
 def apply(found: list[str], run_url: str, call=api, source: str = "daily") -> str:
     """"opened", "updated", "closed" or "nothing". Only `source`'s section changes; the other check's stays."""
-    existing = [i for i in call("issues?state=open&per_page=100") if i["title"] == TITLE and "pull_request" not in i]
+    existing = [i for i in call("issues?state=open&per_page=100") if i["title"] in (TITLE, *OLD_TITLES) and "pull_request" not in i]
     parts = sections(existing[0].get("body") if existing else None)
     if found:
         parts[source] = section(found, run_url)
@@ -85,7 +86,7 @@ def apply(found: list[str], run_url: str, call=api, source: str = "daily") -> st
         parts.pop(source, None)
     if parts:
         if existing:
-            call(f"issues/{existing[0]['number']}", "PATCH", {"body": body(parts)})
+            call(f"issues/{existing[0]['number']}", "PATCH", {"body": body(parts), **({"title": TITLE} if existing[0]["title"] != TITLE else {})})
             return "updated"
         call("issues", "POST", {"title": TITLE, "body": body(parts)})
         return "opened"

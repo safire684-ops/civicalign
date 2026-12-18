@@ -21,14 +21,14 @@ PUBLISH = OUT.parent / "_site"
 REDIRECT = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CivicAlign</title>
+<title>50degrees</title>
 <link rel="canonical" href="{SITE}">
 <script>
 var old={{senators:"#/senators",senate:"#/senate",committees:"#/committees",how:"#/about"}};
 location.replace("{SITE}"+(old[location.hash.slice(1)]||""));
 </script>
 <noscript><meta http-equiv="refresh" content="0; url={SITE}"></noscript>
-</head><body><p>CivicAlign has moved: <a href="{SITE}">open the site</a>.</p></body></html>
+</head><body><p>50degrees has moved: <a href="{SITE}">open the site</a>.</p></body></html>
 """
 
 
