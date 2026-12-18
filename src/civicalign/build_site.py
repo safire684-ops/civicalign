@@ -273,6 +273,17 @@ def committee_members(cfg: Config) -> dict[str, list[dict]]:
     return members
 
 
+def listed_members(cfg: Config, code: str) -> list[dict]:
+    """A committee's members as the verified roster file lists them, for a committee Engine B keeps no membership
+    events for. Engine B follows the standing committees only, so a select committee the site shows for its verified
+    votes (the Select Committee on Intelligence) would otherwise have an empty member list. Same file, same
+    byte-for-byte check against the snapshot; no dates, midpoint or bill counts are derived from it."""
+    I.source_entry(cfg, I.snapshot(cfg), cfg.committees_json.name)
+    listed = json.loads(cfg.committees_json.read_text()).get(code, [])
+    return [{"id": m["bioguide"], "title": m.get("title"), "rank": I._int(m.get("rank")), "side": m.get("party")}
+            for m in listed if m.get("bioguide")]
+
+
 def data_dates(cfg: Config, drop: dict, meta: dict) -> dict:
     """When each source was last checked and what it covers. A source retrieved before the
     current verified snapshot is an older snapshot, and the page says so."""
@@ -587,6 +598,15 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     seated = {s["id"]: (st, s) for st in d["p4"]["states"] for s in st["senators"]}
     members = committee_members(cfg)
     names = {c["code"]: c["name"] for c in d["p6"]["committees"]}
+    # a committee with verified votes but no Engine B membership (e.g. Intelligence): its members come from the roster file
+    votes_only = {}
+    for cv in drop["committee_votes"]:
+        code = cv["committee"]["code"]
+        if code not in names and code not in votes_only:
+            votes_only[code] = {"official": cv["committee"]["name"],
+                                "name": cv["committee"]["name"].removeprefix("Senate ").replace("Select Committee on ", "")}
+            members[code] = listed_members(cfg, code)
+    names.update({code: v["name"] for code, v in votes_only.items()})
     on = {}
     for code, ms in members.items():
         for m in ms:
@@ -647,12 +667,11 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
     for c in committees:
         if c["code"] in csum:
             c["sponsorship"] = csum[c["code"]]
-    for cv in drop["committee_votes"]:     # a committee with verified votes but no Engine B membership (e.g. Intelligence)
-        code = cv["committee"]["code"]
-        if code not in names:
-            names[code] = cv["committee"]["name"]
-            committees.append({"code": code, "name": cv["committee"]["name"].removeprefix("Senate ").replace("Select Committee on ", ""),
-                               "official_name": cv["committee"]["name"], "members": [], "votes_only": True})
+    for code, v in votes_only.items():
+        roster = sorted((m for m in members[code] if m["id"] in party and party[m["id"]]["seated"]), key=lambda m: (party[m["id"]]["party"], party[m["id"]]["last"]))
+        committees.append({"code": code, "name": v["name"], "official_name": v["official"], "members": roster, "votes_only": True,
+                           **({"members_source": I.COMMITTEES,
+                              "members_checked": I.source_entry(cfg, I.snapshot(cfg), cfg.committees_json.name)["checked_utc"][:10]} if roster else {})})
 
     p5, O = d["p5"], d["p5"]["outcomes"]
     trim = lambda n: {k: n[k] for k in ("v", "d", "m", "p0", "p1", "pts", "s", "r") if k in n}

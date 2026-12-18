@@ -1149,6 +1149,16 @@ def site_core_checks(cfg: Config, raw: dict, core: dict, bridge_status: str) -> 
         rep = sum(1 for f in flow.values() if f["flow"].get(c["code"], {}).get("reported"))
         if (str(ref), str(rep)) != (str(c["referred"]), str(c["reported"])):
             wrong.append(c["code"])
+    for c in core["committees"]:
+        if not c.get("votes_only"):
+            continue
+        # a committee shown for its votes only: its members and titles against the same roster file; nothing else is claimed for it
+        ms = {m["bioguide"]: m for m in data.get(c["code"], []) if m.get("bioguide") and m["bioguide"] in seated}
+        got = {m["id"]: m for m in c["members"]}
+        if set(got) != set(ms) or any(got[b]["title"] != ms[b].get("title") for b in got):
+            wrong.append(c["code"])
+        if any(k in c for k in ("committee_median", "referred", "reported", "sponsorship")):
+            wrong.append(c["code"])
     out.append(Check("Site: committee members, leaders, midpoints and bill counts", not wrong, f"wrong {wrong[:5]}" if wrong else f"{len(standing)} committees"))
 
     bad = []
