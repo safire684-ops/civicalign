@@ -20,6 +20,16 @@
    "height": 225,
    "retrieved": "2026-12-11"
   },
+  "B000944": {
+   "name": "Sherrod Brown",
+   "source": "unitedstates/images (official portraits from the Government Publishing Office's Member Guide)",
+   "url": "https://unitedstates.github.io/images/congress/225x275/B000944.jpg",
+   "sha256": "a3b45efe662fcfd9f1779656b981b8c51b2ee8a0d93d413ba3f6d488c4cbe1d3",
+   "bytes": 46345,
+   "width": 225,
+   "height": 275,
+   "retrieved": "2026-12-18"
+  },
   "B001230": {
    "name": "Tammy Baldwin",
    "source": "unitedstates/images (official portraits from the Government Publishing Office's Member Guide)",
