@@ -391,9 +391,9 @@ main p{max-width:68ch}.datanote .chip{margin-right:var(--space-2xs)}
 .cl__axis span{position:absolute;top:var(--space-3xs);transform:translateX(-50%);white-space:nowrap}.cl__axis span.l{transform:none}.cl__axis span.r{transform:translateX(-100%)}
 .cl figcaption{display:flex;flex-wrap:wrap;gap:var(--space-2xs) var(--space-md);margin-top:var(--space-xs);font-size:var(--text-xs);color:var(--color-muted)}.cl__key{display:inline-block;width:18px;height:10px;margin-right:var(--space-xs);vertical-align:middle}
 .worth h2.sec{margin-bottom:var(--space-md)}.worth details:not([open])>:not(summary){display:none}
-.worth__head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-xs) var(--space-lg);align-items:baseline;margin-bottom:var(--space-lg)}.worth__head .worth__yr{grid-column:1/-1;grid-row:2;margin:0}
+.worth__head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-xs) var(--space-lg);align-items:baseline;margin-bottom:var(--space-lg)}
 .worth__n{margin:0;font:300 var(--text-4xl)/1 var(--font-display);color:var(--color-ink);white-space:nowrap}
-.worth__yr{margin:var(--space-2xs) 0 0;color:var(--color-ink-2);font-size:var(--text-sm)}.worth__how{margin:0;max-width:60ch;font-size:var(--text-sm);color:var(--color-ink-2)}
+.worth__how{margin:0;max-width:60ch;font-size:var(--text-sm);color:var(--color-ink-2)}
 .ws{position:relative;margin:0 0 var(--space-sm);max-width:960px;padding-top:1.7em}
 .ws__me{position:absolute;top:0;transform:translateX(-50%);font-size:var(--text-xs);color:var(--color-ink);white-space:nowrap}.ws__me.l{transform:none}.ws__me.r{transform:translateX(-100%)}
 .ws__plot{position:relative;min-height:40px;cursor:pointer;border-bottom:1px solid var(--color-rule);touch-action:manipulation}
@@ -816,12 +816,12 @@ const money=t=>{const m=String(t||"").trim().replace(/\+$/,"").match(/^([−-])?
   const v=parseFloat(m[2].replace(/,/g,""))*({K:1e3,M:1e6,B:1e9}[m[3]]||1);return m[1]?-v:v};
 function worthOf(e){const p=String(e&&e.net_worth||"").split(/\s+[–-]\s+/);if(p.length!=2)return null;
   const a=money(p[0]),z=money(p[1]);if(a==null||z==null)return null;const open=/\+\s*$/.test(p[1]);
-  return{lo:p[0].trim(),hi:p[1].trim().replace(/\+$/,""),a,z,open,at:a}}   /* placed at the lowest value the report allows: the one figure it supports on its own */
-// A disclosure range, never a midpoint: the reports give value bands, so no single figure is supported. A floor never rounds up.
+  return{lo:p[0].trim(),hi:p[1].trim().replace(/\+$/,""),a,z,open,est:open?null:(a+z)/2,at:open?(a>0?a:null):(a+z)/2}}
+// An estimate rounds; a floor ("at least") never rounds up.
 const sayMoney=(v,floor)=>{const n=Math.abs(v),s=v<0?"−":"",r=(x,d)=>(floor?Math.floor(x*10**d+1e-9)/10**d:x).toFixed(d);
   return n>=1e9?`${s}$${r(n/1e9,1)} billion`:n>=1e6?`${s}$${r(n/1e6,n>=1e8&&!floor?0:1)} million`:n>=1e3?`${s}$${(+r(n/1e3,0)).toLocaleString("en-US")},000`:`${s}$${r(n,0)}`};
 const shortMoney=v=>{const n=Math.abs(v),s=v<0?"−":"";return n>=1e9?`${s}$${(n/1e9).toFixed(1)}B`:n>=1e6?`${s}$${(n/1e6).toFixed(1)}M`:n>=1e3?`${s}$${Math.round(n/1e3)}K`:`${s}$${Math.round(n)}`};
-const figure=w=>w.open?`${shortMoney(w.a)} or more`:`${shortMoney(w.a)} to ${shortMoney(w.z)}`;
+const figure=w=>w.open?`at least ${shortMoney(w.a)}`:`about ${shortMoney(w.est)}`;
 // The strip's scale stretches small sums and squeezes large ones (inverse hyperbolic sine): near $0 it is even, and
 // past $1M each step is ten times the last, so senators who owe more than they own still have a place on it.
 const WS={lo:Math.asinh(-40),hi:Math.asinh(2e4)},wsX=v=>Math.max(0,Math.min(100,(Math.asinh(v/1e5)-WS.lo)/(WS.hi-WS.lo)*100));
@@ -835,24 +835,24 @@ function worthCard(s,F){if(!F)return"";const e=F.entries[s.id],w=worthOf(e),name
   const me=P.find(p=>p.s.id==s.id),out=D.senators.filter(x=>x.seated&&!P.some(p=>p.s.id==x.id));
   const report=e?`${name}'s ${esc(e.year)} yearly report`:"";
   const head=!w?`<p class="muted">Senate Files has no e-filed yearly report for ${name}. The Senate's official site lists every report a senator has filed.</p>`
-   :`<div class="worth__head"><p class="worth__n">${w.open?`${esc(w.lo)} or more`:`${esc(w.lo)} to ${esc(w.hi)}`}</p><p class="worth__yr">Net worth range from ${report}${e.filed?`, filed ${esc(e.filed)}`:""}</p><p class="worth__how">${w.open
-     ?`At least one holding is in the report's top value band, which has no upper limit, so the range has no top.`
-     :`The report gives each asset and debt as a value band, not an exact amount, so it allows any net worth in this range.`}
-     50degrees doesn't estimate a single figure. The range counts a spouse's and dependent children's holdings and leaves out the family's own home.</p></div>`;
+   :`<div class="worth__head"><p class="worth__n">${w.open?(w.a>0?`at least ${sayMoney(w.a,true)}`:"No estimate"):`about ${sayMoney(w.est)}`}</p><p class="worth__how">${w.open
+     ?`${report} puts at least one holding in a band with no upper limit, so its range has no top and no middle to estimate from. The least it allows is ${esc(w.lo)}.`
+     :`The middle of the range ${report} allows: at least ${esc(w.lo)}, at most ${esc(w.hi)}. The report gives each asset and debt as a value band, so no exact figure exists.`}
+     It counts a spouse's and dependent children's holdings and leaves out the family's own home.</p></div>`;
   const mark=me?(()=>{const x=wsX(me.w.at);return`<span class="ws__me${x<15?" l":x>85?" r":""}" style="left:${x.toFixed(2)}%">${name}, ${figure(me.w)}</span>`})():"";
   const range=me?`<div class="ws__range${me.w.open?" is-open":""}" aria-hidden="true"><i style="left:${wsX(me.w.a).toFixed(2)}%;width:${((me.w.open?100:wsX(me.w.z))-wsX(me.w.a)).toFixed(2)}%"></i></div>`:"";
   const below=me?P.filter(p=>p.w.at<me.w.at).length:0;
-  const strip=`<figure class="ws">${mark}<div class="ws__plot" tabindex="0" aria-describedby="ws-cap" aria-label="Lowest net worth each of ${P.length} senators' reports allows${me?`, with ${name}'s range ${figure(me.w)}`:""}. Arrow keys move from senator to senator, Enter opens one, and the table below has every figure.">
+  const strip=`<figure class="ws">${mark}<div class="ws__plot" tabindex="0" aria-describedby="ws-cap" aria-label="Estimated net worth of ${P.length} senators${me?`, with ${name} at ${me.w.open?`${shortMoney(me.w.a)} or more`:figure(me.w)}, above ${below} of them`:""}. Arrow keys move from senator to senator, Enter opens one, and the table below has every figure.">
     ${WS_TICKS.map(([v])=>`<i class="ws__grid" style="left:${wsX(v).toFixed(2)}%"></i>`).join("")}<div class="ws__dots"></div><div class="ws__tip" hidden></div></div>${range}
     <div class="ws__axis" aria-hidden="true">${WS_TICKS.map(([v,l])=>`<span style="left:${wsX(v).toFixed(2)}%">${l}</span>`).join("")}</div>
-    <figcaption id="ws-cap">Each dot sits at the lowest net worth a senator's latest yearly report allows. It isn't an estimate of their actual worth${me?`. The bar under the strip is ${name}'s whole range`:""}. A hollow dot's range has no top.${out.length?` Not on it, with no e-filed yearly report in the source: ${out.map(x=>esc(x.name)).join(", ")}.`:""}</figcaption>
+    <figcaption id="ws-cap">Each dot is a senator's estimate from their latest yearly report${me?`, and the range under the strip is ${name}'s`:""}. A hollow dot's range has no top, so it sits at its lowest value.${out.length?` Not on it, with no e-filed yearly report in the source: ${out.map(x=>esc(x.name)).join(", ")}.`:""}</figcaption>
     <p class="sr" aria-live="polite" id="ws-live"></p></figure>`;
-  const table=`<details class="plain ws__table"><summary>All ${P.length} senators' ranges as a table</summary><div class="tablewrap"><table class="n"><thead><tr><th>Senator</th><th class="r">Report year</th><th class="r">Lowest</th><th class="r">Highest</th></tr></thead><tbody>${[...P].reverse().map(p=>`<tr${p.s.id==s.id?' class="is-me"':""}><td><a href="#/senators/${p.s.id}">${esc(p.s.name)}</a></td><td class="r">${esc(p.e.year)}</td><td class="r nowrap">${esc(p.w.lo)}</td><td class="r nowrap">${p.w.open?"no upper limit":esc(p.w.hi)}</td></tr>`).join("")}</tbody></table></div></details>`;
+  const table=`<details class="plain ws__table"><summary>All ${P.length} senators as a table</summary><div class="tablewrap"><table class="n"><thead><tr><th>Senator</th><th class="r">Report</th><th class="r">Lowest</th><th class="r">Highest</th><th class="r">Estimate</th></tr></thead><tbody>${[...P].reverse().map(p=>`<tr${p.s.id==s.id?' class="is-me"':""}><td><a href="#/senators/${p.s.id}">${esc(p.s.name)}</a></td><td class="r">${esc(p.e.year)}</td><td class="r nowrap">${esc(p.w.lo)}</td><td class="r nowrap">${p.w.open?"no top":esc(p.w.hi)}</td><td class="r nowrap">${figure(p.w)}</td></tr>`).join("")}</tbody></table></div></details>`;
   const H=e?(e.largest||[...(e.stocks||[]),...(e.other_holdings||[])].sort((m,k)=>(money(String(k.range).split(/\s+[–-]\s+/)[0])||0)-(money(String(m.range).split(/\s+[–-]\s+/)[0])||0))):[];
   const item=h=>`<li><span class="hold__name">${esc(h.name)}</span><span class="hold__kind">${esc(h.kind.charAt(0)+h.kind.slice(1).toLowerCase())}${h.owner?`, ${esc(held(h.owner))}`:""}</span><span class="hold__v">${esc(band(h.range))}</span></li>`;
   const hold=H.length?`<h3 class="worth__h">Largest holdings</h3><ol class="hold">${H.slice(0,5).map(item).join("")}</ol>${H.length>5?`<details class="plain"><summary>Show the next ${H.length-5}</summary><ol class="hold" start="6">${H.slice(5).map(item).join("")}</ol></details>`:""}
     <p class="small muted">By the value band on the ${esc(e.year)} report, as Senate Files lists them.${H.some(h=>/blind trust/i.test(h.name))?" A blind trust doesn't list what it holds.":""} A trade since the report can change them.</p>`:"";
-  const src=`<p class="bio__src">${e?`Ranges: ${ext(e.profile_url||`https://senatefiles.org/senator/${s.id}`,`Senate Files, ${s.name}`)}, which adds up the value bands on the Senate's yearly financial disclosure reports${F.checked_utc?`, checked ${fmtDate(F.checked_utc)}`:""}. Report year: ${esc(e.year)}${e.filed?`, filed ${esc(e.filed)}`:""}. `:""}Official reports: ${ext("https://efdsearch.senate.gov/search/","Senate Electronic Financial Disclosures")}, which asks readers to accept limits on how they may be used.</p>`;
+  const src=`<p class="bio__src">${e?`Source: ${ext(e.profile_url||`https://senatefiles.org/senator/${s.id}`,`Senate Files, ${s.name}`)}, which adds up the value bands on the Senate's yearly financial disclosure reports${F.checked_utc?`, checked ${fmtDate(F.checked_utc)}`:""}${e.filed?`; this report was filed ${esc(e.filed)}`:""}. `:""}The official reports: ${ext("https://efdsearch.senate.gov/search/","Senate Electronic Financial Disclosures")}, which asks readers to accept limits on how they may be used.</p>`;
   return`<div class="card worth" id="worth"><h2 class="sec">Net worth and holdings</h2>${head}${P.length?strip+table:""}${hold}${src}</div>`}
 function mountWorth(sid){const plot=$(".ws__plot");if(!plot)return;const P=WS_P,W=plot.clientWidth||600,gap=12/W*100,RH=11,rows={};
   const fits=(r,x)=>!(rows[r]||[]).some(y=>Math.abs(y-x)<gap);

@@ -1,0 +1,601 @@
+{
+ "SSAF": {
+  "summary": {
+   "text": "Handles farming and food: crop prices and insurance, farm loans, meat and food inspection, pesticides, forests, rural development, food stamps and school meals.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(a)",
+  "heading": "Committee on Agriculture, Nutrition, and Forestry",
+  "intro": "Committee on Agriculture, Nutrition, and Forestry, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating primarily to the following subjects:",
+  "subjects": [
+   "Agricultural economics and research.",
+   "Agricultural extension services and experiment stations.",
+   "Agricultural production, marketing, and stabilization of prices.",
+   "Agriculture and agricultural commodities.",
+   "Animal industry and diseases.",
+   "Crop insurance and soil conservation.",
+   "Farm credit and farm security.",
+   "Food from fresh waters.",
+   "Food stamp programs.",
+   "Forestry, and forest reserves and wilderness areas other than those created from the public domain.",
+   "Home economics.",
+   "Human nutrition.",
+   "Inspection of livestock, meat, and agricultural products.",
+   "Pests and pesticides.",
+   "Plant industry, soils, and agricultural engineering.",
+   "Rural development, rural electrification, and watersheds.",
+   "School nutrition programs."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to food, nutrition, and hunger, both in the United States and in foreign countries, and rural affairs, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSAP": {
+  "summary": {
+   "text": "Handles the bills that give the federal government money to spend, and bills that cancel spending already approved.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(b)",
+  "heading": "Committee on Appropriations",
+  "intro": "Committee on Appropriations, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Appropriation of the revenue for the support of the Government, except as provided in subparagraph (e).",
+   "Rescission of appropriations contained in appropriation Acts (referred to in section 105 of title 1, United States Code).",
+   "The amount of new spending authority described in section 401(c)(2) (A) and (B) of the Congressional Budget Act of 1974 which is to be effective for a fiscal year.",
+   "New spending authority described in section 401(c)(2)(C) of the Congressional Budget Act of 1974 provided in bills and resolutions referred to the committee under section 401(b)(2) of that Act (but subject to the provisions of section 401(b)(3) of that Act)."
+  ],
+  "duties": [],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSAS": {
+  "summary": {
+   "text": "Handles the military: the Department of Defense and the Army, Navy and Air Force, military pay and benefits, weapons research, the Selective Service System (the military draft), and the national security side of nuclear energy.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(c)",
+  "heading": "Committee on Armed Services",
+  "intro": "Committee on Armed Services, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Aeronautical and space activities peculiar to or primarily associated with the development of weapons systems or military operations.",
+   "Common defense.",
+   "Department of Defense, the Department of the Army, the Department of the Navy, and the Department of the Air Force, generally.",
+   "Maintenance and operation of the Panama Canal, including administration, sanitation, and government of the Canal Zone.",
+   "Military research and development.",
+   "National security aspects of nuclear energy.",
+   "Naval petroleum reserves, except those in Alaska.",
+   "Pay, promotion, retirement, and other benefits and privileges of members of the Armed Forces, including overseas education of civilian and military dependents.",
+   "Selective service system.",
+   "Strategic and critical materials necessary for the common defense."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to the common defense policy of the United States, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSBK": {
+  "summary": {
+   "text": "Handles banks and other financial institutions, deposit insurance, the Federal Reserve, currency and credit, housing, city development and public transit, and export controls.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(d)",
+  "heading": "Committee on Banking, Housing, and Urban Affairs",
+  "intro": "Committee on Banking, Housing, and Urban Affairs, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Banks, banking, and financial institutions.",
+   "Control of prices of commodities, rents, and services.",
+   "Deposit insurance.",
+   "Economic stabilization and defense production.",
+   "Export and foreign trade promotion.",
+   "Export controls",
+   "Federal monetary policy, including Federal Reserve System.",
+   "Financial aid to commerce and industry.",
+   "Issuance and redemption of notes.",
+   "Money and credit, including currency and coinage.",
+   "Nursing home construction.",
+   "Public and private housing (including veterans' housing).",
+   "Renegotiation of Government contracts.",
+   "Urban development and urban mass transit."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to international economic policy as it affects United States monetary affairs, credit, and financial institutions; economic growth, urban affairs, and credit, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSBU": {
+  "summary": {
+   "text": "Handles Congress's budget resolution, its plan for the federal budget as a whole. It must also study how bills would change federal spending and tax breaks, and review the work of the Congressional Budget Office.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(e)",
+  "heading": "Committee on the Budget",
+  "intro": "Committee on the Budget, to which committee shall be referred all concurrent resolutions on the budget (as defined in section 3(a)(4) of the Congressional Budget Act of 1974) and all other matters required to be referred to that committee under titles III and IV of that Act, and messages, petitions, memorials, and other matters relating thereto.",
+  "subjects": [],
+  "duties": [
+   {
+    "text": "Such committee shall have the duty-",
+    "items": [
+     "to report the matters required to be reported by it under titles III and IV of the Congressional Budget Act of 1974;",
+     "to make continuing studies of the effect on budget outlays of relevant existing and proposed legislation and to report the results of such studies to the Senate on a recurring basis;",
+     "to request and evaluate continuing studies of tax expenditures, to devise methods of coordinating tax expenditures, policies, and programs with direct budget outlays, and to report the results of such studies to the Senate on a recurring basis; and",
+     "to review, on a continuing basis, the conduct by the Congressional Budget Office of its functions and duties."
+    ]
+   }
+  ],
+  "notes": [
+   "The jurisdiction for the Committee on the Budget was modified by S. Res. 445, 108–2, Oct. 9, 2004; however, the Standing Rules of the Senate were not amended."
+  ],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSCM": {
+  "summary": {
+   "text": "Handles business across state lines and transportation (railroads, trucks, airlines, shipping, highway safety), plus communications, consumer product rules, science and technology research, the Coast Guard, oceans and weather, and sports.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(f)",
+  "heading": "Committee on Commerce, Science, and Transportation",
+  "intro": "Committee on Commerce, Science, and Transportation, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Coast Guard.",
+   "Coastal zone management.",
+   "Communications.",
+   "Highway safety.",
+   "Inland waterways, except construction.",
+   "Interstate commerce.",
+   "Marine and ocean navigation, safety, and transportation, including navigational aspects of deepwater ports.",
+   "Marine fisheries.",
+   "Merchant marine and navigation.",
+   "Nonmilitary aeronautical and space sciences.",
+   "Oceans, weather, and atmospheric activities.",
+   "Panama Canal and interoceanic canals generally, except as provided in subparagraph (c).",
+   "Regulation of consumer products and services, including testing related to toxic substances, other than pesticides, and except for credit, financial services, and housing.",
+   "Regulation of interstate common carriers, including railroads, buses, trucks, vessels, pipelines, and civil aviation.",
+   "Science, engineering, and technology research and development and policy.",
+   "Sports.",
+   "Standards and measurement.",
+   "Transportation.",
+   "Transportation and commerce aspects of Outer Continental Shelf lands."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, all matters relating to science and technology, oceans policy, transportation, communications, and consumer affairs, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSEG": {
+  "summary": {
+   "text": "Handles energy and federal land: oil, gas, coal, solar and civilian nuclear power, energy research and conservation, mining, national parks and public lands, hydroelectric power and irrigation, and U.S. territories.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(g)",
+  "heading": "Committee on Energy and Natural Resources",
+  "intro": "Committee on Energy and Natural Resources, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Coal production, distribution, and utilization.",
+   "Energy policy.",
+   "Energy regulation and conservation.",
+   "Energy related aspects of deepwater ports.",
+   "Energy research and development.",
+   "Extraction of minerals from oceans and Outer Continental Shelf lands.",
+   "Hydroelectric power, irrigation, and reclamation.",
+   "Mining education and research.",
+   "Mining, mineral lands, mining claims, and mineral conservation.",
+   "National parks, recreation areas, wilderness areas, wild and scenic rivers, historical sites, military parks and battlefields, and on the public domain, preservation of prehistoric ruins and objects of interest.",
+   "Naval petroleum reserves in Alaska.",
+   "Nonmilitary development of nuclear energy.",
+   "Oil and gas production and distribution.",
+   "Public lands and forests, including farming and grazing thereon, and mineral extraction therefrom.",
+   "Solar energy systems.",
+   "Territorial possessions of the United States, including trusteeships."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to energy and resources development, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSEV": {
+  "summary": {
+   "text": "Handles air and water pollution, noise, waste and recycling, fish and wildlife, and public works: building and maintaining highways, bridges, dams and federal buildings, flood control and water resources.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(h)",
+  "heading": "Committee on Environment and Public Works",
+  "intro": "Committee on Environment and Public Works, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Air pollution.",
+   "Construction and maintenance of highways.",
+   "Environmental aspects of Outer Continental Shelf lands.",
+   "Environmental effects of toxic substances, other than pesticides.",
+   "Environmental policy.",
+   "Environmental research and development.",
+   "Fisheries and wildlife.",
+   "Flood control and improvements of rivers and harbors, including environmental aspects of deepwater ports.",
+   "Noise pollution.",
+   "Nonmilitary environmental regulation and control of nuclear energy.",
+   "Ocean dumping.",
+   "Public buildings and improved grounds of the United States generally, including Federal buildings in the District of Columbia.",
+   "Public works, bridges, and dams.",
+   "Regional economic development.",
+   "Solid waste disposal and recycling.",
+   "Water pollution.",
+   "Water resources."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to environmental protection and resource utilization and conservation, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSFI": {
+  "summary": {
+   "text": "Handles taxes, tariffs and trade agreements, Social Security, health programs under the Social Security Act (such as Medicare and Medicaid), and federal borrowing.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(i)",
+  "heading": "Committee on Finance",
+  "intro": "Committee on Finance, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Bonded debt of the United States, except as provided in the Congressional Budget Act of 1974.",
+   "Customs, collection districts, and ports of entry and delivery.",
+   "Deposit of public moneys.",
+   "General revenue sharing.",
+   "Health programs under the Social Security Act and health programs financed by a specific tax or trust fund.",
+   "National social security.",
+   "Reciprocal trade agreements.",
+   "Revenue measures generally, except as provided in the Congressional Budget Act of 1974.",
+   "Revenue measures relating to the insular possessions.",
+   "Tariffs and import quotas, and matters related thereto.",
+   "Transportation of dutiable goods."
+  ],
+  "duties": [],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSFR": {
+  "summary": {
+   "text": "Handles relations with other countries: treaties, the diplomatic service, foreign aid, the United Nations and the World Bank, protecting Americans abroad, and military intervention abroad and declarations of war.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(j)",
+  "heading": "Committee on Foreign Relations",
+  "intro": "Committee on Foreign Relations, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Acquisition of land and buildings for embassies and legations in foreign countries.",
+   "Boundaries of the United States.",
+   "Diplomatic service.",
+   "Foreign economic, military, technical, and humanitarian assistance.",
+   "Foreign loans.",
+   "International activities of the American National Red Cross and the International Committee of the Red Cross.",
+   "International aspects of nuclear energy, including nuclear transfer policy.",
+   "International conferences and congresses.",
+   "International law as it relates to foreign policy.",
+   "International Monetary Fund and other international organizations established primarily for international monetary purposes (except that, at the request of the Committee on Banking, Housing, and Urban Affairs, any proposed legislation relating to such subjects reported by the Committee on Foreign Relations shall be referred to the Committee on Banking, Housing, and Urban Affairs).",
+   "Intervention abroad and declarations of war.",
+   "Measures to foster commercial intercourse with foreign nations and to safeguard American business interests abroad.",
+   "National security and international aspects of trusteeships of the United States.",
+   "Oceans and international environmental and scientific affairs as they relate to foreign policy.",
+   "Protection of United States citizens abroad and expatriation.",
+   "Relations of the United States with foreign nations generally.",
+   "Treaties and executive agreements, except reciprocal trade agreements.",
+   "United Nations and its affiliated organizations.",
+   "World Bank group, the regional development banks, and other international organizations established primarily for development assistance purposes."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to the national security policy, foreign policy, and international economic policy as it relates to foreign policy of the United States, and matters relating to food, hunger, and nutrition in foreign countries, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSGA": {
+  "summary": {
+   "text": "Handles how the federal government is run: how it is organized, federal workers' pay and benefits, the Postal Service, the census, government records and archives, and the District of Columbia's local affairs. It also studies how well federal agencies work.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(k)",
+  "heading": "Committee on Governmental Affairs",
+  "intro": "Committee on Governmental Affairs, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Archives of the United States.",
+   "Budget and accounting measures, other than appropriations, except as provided in the Congressional Budget Act of 1974.",
+   "Census and collection of statistics, including economic and social statistics.",
+   "Congressional organization, except for any part of the matter that amends the rules or orders of the Senate.",
+   "Federal Civil Service.",
+   "Government information.",
+   "Intergovernmental relations.",
+   "Municipal affairs of the District of Columbia, except appropriations therefor.",
+   "Organization and management of United States nuclear export policy.",
+   "Organization and reorganization of the executive branch of the Government.",
+   "Postal Service.",
+   "Status of officers and employees of the United States, including their classification, compensation, and benefits."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall have the duty of",
+    "items": [
+     "receiving and examining reports of the Comptroller General of the United States and of submitting such recommendations to the Senate as it deems necessary or desirable in connection with the subject matter of such reports;",
+     "studying the efficiency, economy, and effectiveness of all agencies and departments of the Government;",
+     "evaluating the effects of laws enacted to reorganize the legislative and executive branches of the Government; and",
+     "studying the intergovernmental relationships between the United States and the States and municipalities, and between the United States and international organizations of which the United States is a member."
+    ]
+   }
+  ],
+  "notes": [
+   "Pursuant to S. Res. 445, 108–2, Oct. 9, 2004, ‘‘the Committee on Homeland Security and Governmental Affairs shall be treated as the Committee on Governmental Affairs listed under paragraph 2 of rule XXV of the Standing Rules of the Senate for purposes of the Standing Rules of the Senate.’’ The resolution also modified the jurisdiction of the Committee. However, the Standing Rules were not amended."
+  ],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSHR": {
+  "summary": {
+   "text": "Handles health, education, work and retirement: public health and medical research, education and student loans, wages, workplace safety, labor disputes and private pension plans, plus aging and people with disabilities.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(l)",
+  "heading": "Committee on Health, Education, Labor, and Pensions",
+  "intro": "Committee on Health, Education, Labor, and Pensions, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Measures relating to education, labor, health, and public welfare.",
+   "Aging.",
+   "Agricultural colleges.",
+   "Arts and humanities.",
+   "Biomedical research and development.",
+   "Child labor.",
+   "Convict labor and the entry of goods made by convicts into interstate commerce.",
+   "Domestic activities of the American National Red Cross.",
+   "Equal employment opportunity.",
+   "Gallaudet College, Howard University, and Saint Elizabeths Hospital.",
+   "Individuals with disabilities.",
+   "Labor standards and labor statistics.",
+   "Mediation and arbitration of labor disputes.",
+   "Occupational safety and health, including the welfare of miners.",
+   "Private pension plans.",
+   "Public health.",
+   "Railway labor and retirement.",
+   "Regulation of foreign laborers.",
+   "Student loans.",
+   "Wages and hours of labor."
+  ],
+  "duties": [
+   {
+    "text": "Such committee shall also study and review, on a comprehensive basis, matters relating to health, education and training, and public welfare, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSJU": {
+  "summary": {
+   "text": "Handles federal courts and judges, civil and criminal court cases, immigration and citizenship, constitutional amendments, civil liberties, patents and copyrights, and laws against monopolies.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(m)",
+  "heading": "Committee on the Judiciary",
+  "intro": "Committee on the Judiciary, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Apportionment of Representatives.",
+   "Bankruptcy, mutiny, espionage, and counterfeiting.",
+   "Civil liberties.",
+   "Constitutional amendments.",
+   "Federal courts and judges.",
+   "Government information.",
+   "Holidays and celebrations.",
+   "Immigration and naturalization.",
+   "Interstate compacts generally.",
+   "Judicial proceedings, civil and criminal, generally.",
+   "Local courts in the territories and possessions.",
+   "Measures relating to claims against the United States.",
+   "National penitentiaries.",
+   "Patent Office.",
+   "Patents, copyrights, and trademarks.",
+   "Protection of trade and commerce against unlawful restraints and monopolies",
+   "Revision and codification of the statutes of the United States.",
+   "State and territorial boundary lines."
+  ],
+  "duties": [],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSRA": {
+  "summary": {
+   "text": "Handles the Senate's own rules and running: its procedures, offices and buildings, plus federal elections (including for President and Congress), contested Senate elections, and the Library of Congress and the Smithsonian.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(n)",
+  "heading": "Committee on Rules and Administration",
+  "intro": "Committee on Rules and Administration, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Administration of the Senate Office Buildings and the Senate wing of the Capitol, including the assignment of office space.",
+   "Congressional organization relative to rules and procedures, and Senate rules and regulations, including floor and gallery rules.",
+   "Corrupt practices.",
+   "Credentials and qualifications of Members of the Senate, contested elections, and acceptance of incompatible offices.",
+   "Federal elections generally, including the election of the President, Vice President, and Members of the Congress.",
+   "Government Printing Office, and the printing and correction of the Congressional Record, as well as those matters provided for under rule XI.",
+   "Meetings of the Congress and attendance of Members.",
+   "Payment of money out of the contingent fund of the Senate or creating a charge upon the same (except that any resolution relating to substantive matter within the jurisdiction of any other standing committee of the Senate shall be first referred to such committee).",
+   "Presidential succession.",
+   "Purchase of books and manuscripts and erection of monuments to the memory of individuals.",
+   "Senate Library and statuary, art, and pictures in the Capitol and Senate Office Buildings.",
+   "Services to the Senate, including the Senate restaurant.",
+   "United States Capitol and congressional office buildings, the Library of Congress, the Smithsonian Institution (and the incorporation of similar institutions), and the Botanic Gardens."
+  ],
+  "duties": [
+   {
+    "text": "Such committees shall also-",
+    "items": [
+     "make a continuing study of the organization and operation of the Congress of the United States and shall recommend improvements in such organization and operation with a view toward strengthening the Congress, simplifying its operations, improving its relationships with other branches of the United States Government, and enabling it better to meet its responsibilities under the Constitution of the United States;",
+     "identify any court proceeding or action which, in the opinion of the Committee, is of vital interest to the Congress as a constitutionally established institution of the Federal Government and call such proceeding or action to the attention of the Senate; and",
+     "develop, implement, and update as necessary a strategy planning process and a strategic plan for the functional and technical infrastructure support of the Senate and provide oversight over plans developed by Senate officers and others in accordance with the strategic planning process."
+    ]
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSSB": {
+  "summary": {
+   "text": "Handles the Small Business Administration, the federal agency for small businesses, and studies the problems of American small businesses.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(o)",
+  "heading": "Committee on Small Business and Entrepreneurship",
+  "intro": "Committee on Small Business and Entrepreneurship, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the Small Business Administration.",
+  "subjects": [],
+  "duties": [
+   {
+    "text": "Any proposed legislation reported by such committee which relates to matters other than the functions of the Small Business Administration shall, at the request of the chairman of any standing committee having jurisdiction over the subject matter extraneous to the functions of the Small Business Administration, be considered and reported by such standing committee prior to its consideration by the Senate; and likewise measures reported by other committees directly relating to the Small Business Administration shall, at the request of the chairman of the Committee on Small Business, be referred to the Committee on Small Business and Entrepreneurship for its consideration of any portions of the measure dealing with the Small Business Administration, and be reported by this committee prior to its consideration by the Senate.",
+    "items": []
+   },
+   {
+    "text": "Such committee shall also study and survey by means of research and investigation all problems of American small business enterprises, and report thereon from time to time.",
+    "items": []
+   }
+  ],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ },
+ "SSVA": {
+  "summary": {
+   "text": "Handles veterans' benefits: compensation and pensions, veterans' hospitals and medical care, job rehabilitation and education, life insurance from military service, and national cemeteries.",
+   "approved": "2026-12-14"
+  },
+  "paragraph": "1(p)",
+  "heading": "Committee on Veterans' Affairs",
+  "intro": "Committee on Veterans' Affairs, to which committee shall be referred all proposed legislation, messages, petitions, memorials, and other matters relating to the following subjects:",
+  "subjects": [
+   "Compensation of veterans.",
+   "Life insurance issued by the Government on account of service in the Armed Forces.",
+   "National cemeteries.",
+   "Pensions of all wars of the United States, general and special.",
+   "Readjustment of servicemen to civil life.",
+   "Soldiers' and sailors' civil relief.",
+   "Veterans' hospitals, medical care and treatment of veterans.",
+   "Veterans' measures generally.",
+   "Vocational rehabilitation and education of veterans."
+  ],
+  "duties": [],
+  "notes": [],
+  "source": {
+   "title": "Standing Rules of the Senate, Rule XXV, as the Senate Committee on Rules and Administration publishes it",
+   "url": "https://www.rules.senate.gov/rules-of-the-senate",
+   "print_url": "https://www.govinfo.gov/content/pkg/CDOC-117sdoc9/pdf/CDOC-117sdoc9.pdf#page=23",
+   "modified": "2026-09-16"
+  },
+  "raw_sha256": "d7c35059bc514b8b0923c215de0ee6f7db4b64587fc6d0760dccc4eb14051e3b"
+ }
+}

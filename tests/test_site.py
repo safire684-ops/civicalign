@@ -340,6 +340,7 @@ def test_the_drop_files_are_still_published_unchanged():
     pages = BS.build(DEFAULT)
     d = L.latest_dir(DEFAULT)
     assert pages["data/votes.json"] == (d / "votes.json").read_bytes() and pages["data/positions.json"] == (d / "positions.json").read_bytes()
+    assert json.loads(pages["data/financials.json"])["schema"] == "civicalign.senate_financials/1"
 
 
 def test_the_three_differences_are_documented_from_the_congressional_record(built):

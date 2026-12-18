@@ -92,6 +92,10 @@ echo "saving an official photo for any senator who doesn't have one yet"
 PYTHONPATH=src $PY -m civicalign.photos || exit 19
 
 echo
+echo "refreshing the Senate financial disclosure ranges once a week (no key; a source failure keeps the last snapshot)"
+PYTHONPATH=src $PY -m civicalign.financials || exit 20
+
+echo
 echo "10/12 building both published pages from the saved results and bill tables (working copy only)"
 PYTHONPATH=src $PY -m civicalign.build_pages || exit 12
 PYTHONPATH=src $PY -m civicalign.build_site || exit 12
