@@ -497,11 +497,14 @@ the same name and state, Voteview's list of who could vote on that roll call set
   official senate.gov page and the community roster or the legislative files disagree, the official record is used. These
   records are kept by hand in `data/legislative/senator_corrections.json`; each names its senate.gov source, quotes what
   it shows, and gives the date it was checked, and the build refuses an entry without them. The first entries were
-  checked on December 13, 2026:
+  checked on December 13, 2026, and Jon Husted's on December 17, 2026:
   - Alan Armstrong (R-OK): last day **November 30, 2026** (the Senate's Oklahoma page: appointed, served March 24 to
     November 30, 2026; Kevin Hern was sworn in that day). The legislative files gave January 3, 2027.
   - J.D. Vance (R-OH): last day **January 10, 2025** (the Senate's Ohio page: resigned January 10, 2025, having been
     elected vice president). The legislative files gave January 9, 2025.
+  - Jon Husted (R-OH): last day **December 15, 2026** (the Senate's Ohio page: appointed, served January 21, 2025 to
+    December 15, 2026; the next row, Sherrod Brown (D), begins December 15, 2026). The legislative files, made on
+    October 29, 2026, gave November 3, 2026. Approved by the owner on December 17, 2026.
   - Kevin Hern (R-OK): member of the **Health, Education, Labor, and Pensions** committee, listed 12th of 12 majority
     members (the Senate's committee membership page and its list of committee assignments of the 119th Congress). The
     community roster still lists only his former House committees. This entry is used only while the roster doesn't

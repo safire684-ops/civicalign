@@ -1,7 +1,7 @@
 """Official Senate records over the community roster (owner decision, December 13, 2026, Issue #33).
 
-data/legislative/senator_corrections.json holds hand-checked official records: two departed senators' last days
-(Alan Armstrong, J.D. Vance) and Kevin Hern's seat on the Health, Education, Labor, and Pensions committee, which
+data/legislative/senator_corrections.json holds hand-checked official records: three departed senators' last days
+(Alan Armstrong, J.D. Vance and, approved December 17, 2026, Jon Husted) and Kevin Hern's seat on the Health, Education, Labor, and Pensions committee, which
 the community roster doesn't list yet. Each names its senate.gov source and check date. The committee entry is used
 only while the roster lacks him, and the independent recount applies it by reading the file itself.
 """
@@ -20,7 +20,8 @@ from civicalign.ideology.store import Table
 
 from test_site import failed
 
-HERN, ARMSTRONG, VANCE = "H001082", "A000383", "V000137"
+HERN, ARMSTRONG, VANCE, HUSTED = "H001082", "A000383", "V000137", "H001104"
+CHECKED = {HUSTED: "2026-12-17"}   # every other entry was checked on December 13, 2026
 
 
 @pytest.fixture(scope="module")
@@ -45,15 +46,18 @@ def test_every_correction_is_officially_sourced_and_dated(record):
     assert SR.load(DEFAULT, "2026-12-13") is not None
     for k, s in record["sources"].items():
         assert re.match(r"https://([a-z]+\.)*senate\.gov/", s["url"]) and s["title"].startswith("U.S. Senate"), k
-    entries = list(record["service_end"].values()) + [r for ms in record["committee_members"].values() for r in ms.values()]
+    entries = list(record["service_end"].items()) + [(sid, r) for ms in record["committee_members"].values() for sid, r in ms.items()]
     assert entries
-    for r in entries:
-        assert r["verified"] == "2026-12-13" and r["official_record"] and all(x in record["sources"] for x in r["sources"])
+    for sid, r in entries:
+        assert r["verified"] == CHECKED.get(sid, "2026-12-13") and r["official_record"] and all(x in record["sources"] for x in r["sources"])
 
 
-def test_the_corrections_are_exactly_the_three_approved_ones(record):
-    assert set(record["service_end"]) == {ARMSTRONG, VANCE}
+def test_the_corrections_are_exactly_the_approved_ones(record):
+    assert set(record["service_end"]) == {ARMSTRONG, VANCE, HUSTED}
     assert record["service_end"][ARMSTRONG]["term_end"] == "2026-11-30" and record["service_end"][VANCE]["term_end"] == "2025-01-10"
+    h = record["service_end"][HUSTED]
+    assert (h["term_end"], h["source_had"], h["sources"]) == ("2026-12-15", "2026-11-03", ["oh_senators"])
+    assert "Jon Husted (R), Jan. 21, 2025 to Dec. 15, 2026" in h["official_record"]
     assert {(c, s) for c, ms in record["committee_members"].items() for s in ms} == {("SSHR", HERN)}
     h = record["committee_members"]["SSHR"][HERN]
     assert (h["side"], h["rank"], h["title"]) == ("majority", 12, None)
@@ -106,7 +110,18 @@ def test_departed_senators_show_their_official_last_day(core):
     assert (a["term_end"], a["left_early"], a["seated"]) == ("2026-11-30", False, False)
     assert (v["term_end"], v["left_early"]) == ("2025-01-10", False)
     assert a["term_end_source"]["sources"][0]["url"] == "https://www.senate.gov/states/OK/senators.htm"
-    assert {s["id"] for s in core["senators"] if "term_end_source" in s} == {ARMSTRONG, VANCE}, "no other senator's dates change"
+    # Husted's entry applies once he has left (Sherrod Brown took the seat on December 15, 2026); while a snapshot still
+    # has him seated, his dates come from the current roster as for every seated senator.
+    h = by[HUSTED]
+    if h["seated"]:
+        assert "term_end_source" not in h
+    else:
+        assert (h["term_end"], h["left_early"]) == ("2026-12-15", False)
+        assert h["term_end_source"] == {"verified": "2026-12-17", "sources": [
+            {"url": "https://www.senate.gov/states/OH/senators.htm", "title": "U.S. Senate: States in the Senate | Ohio Senators"}]}
+    assert all(s["term_end"] != "2026-11-03" for s in core["senators"] if s["id"] == HUSTED)
+    assert {s["id"] for s in core["senators"] if "term_end_source" in s} == {ARMSTRONG, VANCE} | ({HUSTED} - {s["id"] for s in core["senators"] if s["seated"]}), \
+        "no other senator's dates change"
 
 
 def test_hern_is_listed_on_the_committee_and_his_profile(core):

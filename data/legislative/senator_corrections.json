@@ -40,6 +40,19 @@
     "oh_senators"
    ],
    "verified": "2026-12-13"
+  },
+  "H001104": {
+   "name": "Jon Husted",
+   "state": "OH",
+   "term_end": "2026-12-15",
+   "source_had": "2026-11-03",
+   "official_record": "Ohio, Class 3: Jon Husted (R), Jan. 21, 2025 to Dec. 15, 2026, Appointed. Next row: Sherrod Brown (D), Dec. 15, 2026 to Present.",
+   "sources": [
+    "oh_senators"
+   ],
+   "verified": "2026-12-17",
+   "checked_utc": "2026-12-18T03:28:30Z",
+   "note": "The official page lists Sherrod Brown (D) in this seat from December 15, 2026. The legislative files, made on October 29, 2026, gave November 3, 2026 as his last day. Owner approved this entry on December 17, 2026."
   }
  },
  "committee_members": {
