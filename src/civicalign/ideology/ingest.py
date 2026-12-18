@@ -26,6 +26,7 @@ import re
 import sys
 from pathlib import Path
 
+from .. import senate_records as SR
 from ..config import DEFAULT, Config
 from ..sources.population import USPS
 from . import records as R
@@ -210,6 +211,11 @@ def committee_event_records(cfg: Config, snap: dict, current: dict[tuple, dict])
     observed = entry["content_changed_utc"][:10]
     seated = roster(cfg)
     data = json.loads(cfg.committees_json.read_text())
+    try:            # official Senate list entries the community roster lacks (senator_corrections.json), with their own source
+        for code, extra in SR.committee_additions(cfg, data, set(seated), snap["run_utc"][:10]).items():
+            data[code] = list(data.get(code, [])) + extra
+    except SR.RecordError as e:
+        raise SnapshotMismatch(f"senator corrections: {e}") from e
     prefix = cfg.standing_committee_prefix
     committees = sorted(c for c in data if c.startswith(prefix) and len(c) == 4)
     known = {k[1] for k in current}
@@ -232,9 +238,11 @@ def committee_event_records(cfg: Config, snap: dict, current: dict[tuple, dict])
             else:
                 continue
             first = baseline and ev == "observed_joined"
+            official = m.get("official")
             out.append({"congress": cfg.congress, "committee_id": code, "bioguide_id": b, "member_name": m.get("name") or b,
-                        "event": ev, "observed_date": observed, "date_basis": R.OBSERVED_DATE_BASIS, "baseline": first,
-                        "baseline_note": R.BASELINE_NOTE if first else None, **role, "in_current_roster": b in seated, **prov})
+                        "event": ev, "observed_date": official["retrieved_at"][:10] if official else observed, "date_basis": R.OBSERVED_DATE_BASIS,
+                        "baseline": first, "baseline_note": R.BASELINE_NOTE if first else None, **role, "in_current_roster": b in seated,
+                        **(official or prov)})
     for k, prev in current.items():
         if k[0] == cfg.congress and prev["event"] != "observed_left" and k not in now_keys:
             out.append({**{f: prev[f] for f in ("congress", "committee_id", "bioguide_id", "member_name")},

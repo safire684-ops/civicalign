@@ -1,0 +1,706 @@
+{
+ "note": "The Senate roster the last accepted daily check saw, and senators seated at an earlier accepted check who have left since (agents/verify.py, agents/seats.py). Written by the pipeline; not edited by hand.",
+ "seated": {
+  "A000382": {
+   "state": "MD",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S428",
+   "name": "Angela D. Alsobrooks"
+  },
+  "B000944": {
+   "state": "OH",
+   "term_start": "2026-12-15",
+   "term_end": "2029-01-03",
+   "lis": "S307",
+   "name": "Sherrod Brown"
+  },
+  "B001230": {
+   "state": "WI",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S354",
+   "name": "Tammy Baldwin"
+  },
+  "B001236": {
+   "state": "AR",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S343",
+   "name": "John Boozman"
+  },
+  "B001243": {
+   "state": "TN",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S396",
+   "name": "Marsha Blackburn"
+  },
+  "B001261": {
+   "state": "WY",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S317",
+   "name": "John Barrasso"
+  },
+  "B001267": {
+   "state": "CO",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S330",
+   "name": "Michael F. Bennet"
+  },
+  "B001277": {
+   "state": "CT",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S341",
+   "name": "Richard Blumenthal"
+  },
+  "B001288": {
+   "state": "NJ",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S370",
+   "name": "Cory A. Booker"
+  },
+  "B001299": {
+   "state": "IN",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S429",
+   "name": "Jim Banks"
+  },
+  "B001303": {
+   "state": "DE",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S430",
+   "name": "Lisa Blunt Rochester"
+  },
+  "B001305": {
+   "state": "NC",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S417",
+   "name": "Ted Budd"
+  },
+  "B001319": {
+   "state": "AL",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S416",
+   "name": "Katie Boyd Britt"
+  },
+  "C000127": {
+   "state": "WA",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S275",
+   "name": "Maria Cantwell"
+  },
+  "C000880": {
+   "state": "ID",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S266",
+   "name": "Mike Crapo"
+  },
+  "C001035": {
+   "state": "ME",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S252",
+   "name": "Susan M. Collins"
+  },
+  "C001047": {
+   "state": "WV",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S372",
+   "name": "Shelley Moore Capito"
+  },
+  "C001056": {
+   "state": "TX",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S287",
+   "name": "John Cornyn"
+  },
+  "C001075": {
+   "state": "LA",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S373",
+   "name": "Bill Cassidy"
+  },
+  "C001088": {
+   "state": "DE",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S337",
+   "name": "Christopher A. Coons"
+  },
+  "C001095": {
+   "state": "AR",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S374",
+   "name": "Tom Cotton"
+  },
+  "C001096": {
+   "state": "ND",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S398",
+   "name": "Kevin Cramer"
+  },
+  "C001098": {
+   "state": "TX",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S355",
+   "name": "Ted Cruz"
+  },
+  "C001113": {
+   "state": "NV",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S385",
+   "name": "Catherine Cortez Masto"
+  },
+  "C001114": {
+   "state": "UT",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S431",
+   "name": "John R. Curtis"
+  },
+  "D000563": {
+   "state": "IL",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S253",
+   "name": "Richard J. Durbin"
+  },
+  "D000618": {
+   "state": "MT",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S375",
+   "name": "Steve Daines"
+  },
+  "D000622": {
+   "state": "IL",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S386",
+   "name": "Tammy Duckworth"
+  },
+  "E000295": {
+   "state": "IA",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S376",
+   "name": "Joni Ernst"
+  },
+  "F000463": {
+   "state": "NE",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S357",
+   "name": "Deb Fischer"
+  },
+  "F000479": {
+   "state": "PA",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S418",
+   "name": "John Fetterman"
+  },
+  "G000386": {
+   "state": "IA",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S153",
+   "name": "Chuck Grassley"
+  },
+  "G000555": {
+   "state": "NY",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S331",
+   "name": "Kirsten E. Gillibrand"
+  },
+  "G000574": {
+   "state": "AZ",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S432",
+   "name": "Ruben Gallego"
+  },
+  "G000608": {
+   "state": "SC",
+   "term_start": "2026-07-14",
+   "term_end": "2027-01-03",
+   "lis": "S441",
+   "name": "Darline Graham"
+  },
+  "H000273": {
+   "state": "CO",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S408",
+   "name": "John W. Hickenlooper"
+  },
+  "H000601": {
+   "state": "TN",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S407",
+   "name": "Bill Hagerty"
+  },
+  "H001042": {
+   "state": "HI",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S361",
+   "name": "Mazie K. Hirono"
+  },
+  "H001046": {
+   "state": "NM",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S359",
+   "name": "Martin Heinrich"
+  },
+  "H001061": {
+   "state": "ND",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S344",
+   "name": "John Hoeven"
+  },
+  "H001076": {
+   "state": "NH",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S388",
+   "name": "Margaret Wood Hassan"
+  },
+  "H001079": {
+   "state": "MS",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S395",
+   "name": "Cindy Hyde-Smith"
+  },
+  "H001082": {
+   "state": "OK",
+   "term_start": "2026-11-30",
+   "term_end": "2027-01-03",
+   "lis": "S442",
+   "name": "Kevin Hern"
+  },
+  "H001089": {
+   "state": "MO",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S399",
+   "name": "Josh Hawley"
+  },
+  "J000293": {
+   "state": "WI",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S345",
+   "name": "Ron Johnson"
+  },
+  "J000312": {
+   "state": "WV",
+   "term_start": "2025-01-14",
+   "term_end": "2031-01-03",
+   "lis": "S437",
+   "name": "James C. Justice"
+  },
+  "K000367": {
+   "state": "MN",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S311",
+   "name": "Amy Klobuchar"
+  },
+  "K000377": {
+   "state": "AZ",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S406",
+   "name": "Mark Kelly"
+  },
+  "K000383": {
+   "state": "ME",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S363",
+   "name": "Angus S. King, Jr."
+  },
+  "K000384": {
+   "state": "VA",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S362",
+   "name": "Tim Kaine"
+  },
+  "K000393": {
+   "state": "LA",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S389",
+   "name": "John Kennedy"
+  },
+  "K000394": {
+   "state": "NJ",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S426",
+   "name": "Andy Kim"
+  },
+  "L000570": {
+   "state": "NM",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S409",
+   "name": "Ben Ray Luján"
+  },
+  "L000571": {
+   "state": "WY",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S410",
+   "name": "Cynthia M. Lummis"
+  },
+  "L000575": {
+   "state": "OK",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S378",
+   "name": "James Lankford"
+  },
+  "L000577": {
+   "state": "UT",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S346",
+   "name": "Mike Lee"
+  },
+  "M000133": {
+   "state": "MA",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S369",
+   "name": "Edward J. Markey"
+  },
+  "M000355": {
+   "state": "KY",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S174",
+   "name": "Mitch McConnell"
+  },
+  "M000934": {
+   "state": "KS",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S347",
+   "name": "Jerry Moran"
+  },
+  "M001111": {
+   "state": "WA",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S229",
+   "name": "Patty Murray"
+  },
+  "M001153": {
+   "state": "AK",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S288",
+   "name": "Lisa Murkowski"
+  },
+  "M001169": {
+   "state": "CT",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S364",
+   "name": "Christopher Murphy"
+  },
+  "M001176": {
+   "state": "OR",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S322",
+   "name": "Jeff Merkley"
+  },
+  "M001198": {
+   "state": "KS",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S411",
+   "name": "Roger Marshall"
+  },
+  "M001242": {
+   "state": "OH",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S434",
+   "name": "Bernie Moreno"
+  },
+  "M001243": {
+   "state": "PA",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S433",
+   "name": "David McCormick"
+  },
+  "M001244": {
+   "state": "FL",
+   "term_start": "2026-11-04",
+   "term_end": "2029-01-03",
+   "lis": "S439",
+   "name": "Ashley Moody"
+  },
+  "O000174": {
+   "state": "GA",
+   "term_start": "2021-01-20",
+   "term_end": "2027-01-03",
+   "lis": "S414",
+   "name": "Jon Ossoff"
+  },
+  "P000145": {
+   "state": "CA",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S413",
+   "name": "Alex Padilla"
+  },
+  "P000595": {
+   "state": "MI",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S380",
+   "name": "Gary C. Peters"
+  },
+  "P000603": {
+   "state": "KY",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S348",
+   "name": "Rand Paul"
+  },
+  "R000122": {
+   "state": "RI",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S259",
+   "name": "Jack Reed"
+  },
+  "R000584": {
+   "state": "ID",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S323",
+   "name": "James E. Risch"
+  },
+  "R000605": {
+   "state": "SD",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S381",
+   "name": "Mike Rounds"
+  },
+  "R000608": {
+   "state": "NV",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S402",
+   "name": "Jacky Rosen"
+  },
+  "R000618": {
+   "state": "NE",
+   "term_start": "2024-11-05",
+   "term_end": "2027-01-03",
+   "lis": "S423",
+   "name": "Pete Ricketts"
+  },
+  "S000033": {
+   "state": "VT",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S313",
+   "name": "Bernard Sanders"
+  },
+  "S000148": {
+   "state": "NY",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S270",
+   "name": "Charles E. Schumer"
+  },
+  "S001150": {
+   "state": "CA",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S427",
+   "name": "Adam B. Schiff"
+  },
+  "S001181": {
+   "state": "NH",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S324",
+   "name": "Jeanne Shaheen"
+  },
+  "S001184": {
+   "state": "SC",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S365",
+   "name": "Tim Scott"
+  },
+  "S001194": {
+   "state": "HI",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S353",
+   "name": "Brian Schatz"
+  },
+  "S001198": {
+   "state": "AK",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S383",
+   "name": "Dan Sullivan"
+  },
+  "S001203": {
+   "state": "MN",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S394",
+   "name": "Tina Smith"
+  },
+  "S001208": {
+   "state": "MI",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S436",
+   "name": "Elissa Slotkin"
+  },
+  "S001217": {
+   "state": "FL",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S404",
+   "name": "Rick Scott"
+  },
+  "S001227": {
+   "state": "MO",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S420",
+   "name": "Eric Schmitt"
+  },
+  "S001232": {
+   "state": "MT",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S435",
+   "name": "Tim Sheehy"
+  },
+  "T000250": {
+   "state": "SD",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S303",
+   "name": "John Thune"
+  },
+  "T000278": {
+   "state": "AL",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S412",
+   "name": "Tommy Tuberville"
+  },
+  "T000476": {
+   "state": "NC",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S384",
+   "name": "Thom Tillis"
+  },
+  "V000128": {
+   "state": "MD",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S390",
+   "name": "Chris Van Hollen"
+  },
+  "W000437": {
+   "state": "MS",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S318",
+   "name": "Roger F. Wicker"
+  },
+  "W000779": {
+   "state": "OR",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S247",
+   "name": "Ron Wyden"
+  },
+  "W000790": {
+   "state": "GA",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S415",
+   "name": "Raphael G. Warnock"
+  },
+  "W000800": {
+   "state": "VT",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S422",
+   "name": "Peter Welch"
+  },
+  "W000802": {
+   "state": "RI",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S316",
+   "name": "Sheldon Whitehouse"
+  },
+  "W000805": {
+   "state": "VA",
+   "term_start": "2021-01-03",
+   "term_end": "2027-01-03",
+   "lis": "S327",
+   "name": "Mark R. Warner"
+  },
+  "W000817": {
+   "state": "MA",
+   "term_start": "2025-01-03",
+   "term_end": "2031-01-03",
+   "lis": "S366",
+   "name": "Elizabeth Warren"
+  },
+  "Y000064": {
+   "state": "IN",
+   "term_start": "2023-01-03",
+   "term_end": "2029-01-03",
+   "lis": "S391",
+   "name": "Todd Young"
+  }
+ },
+ "former": {}
+}

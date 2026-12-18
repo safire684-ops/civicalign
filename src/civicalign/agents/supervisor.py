@@ -161,8 +161,22 @@ def _eb_publics(cfg: Config) -> dict[str, tuple[float, float]]:
     return out
 
 
+def _official_committee_members(cfg: Config, data: dict, seated) -> dict:
+    """The committee file plus members the official Senate list names that it doesn't yet, read straight from
+    data/legislative/senator_corrections.json (not through senate_records.py): only for a seated senator not listed."""
+    p = cfg.ideology_dir.parent / "legislative" / "senator_corrections.json"
+    out = {k: list(v) for k, v in data.items()}
+    if p.exists():
+        for code, ms in json.loads(p.read_text()).get("committee_members", {}).items():
+            have = {m.get("bioguide") for m in out.get(code, [])}
+            for sid, r in ms.items():
+                if sid not in have and sid in seated:
+                    out.setdefault(code, []).append({"bioguide": sid, "name": r["name"], "party": r["side"], "rank": r["rank"], "title": r["title"]})
+    return out
+
+
 def _eb_committees(cfg: Config) -> dict[str, list[str]]:
-    data = json.loads(cfg.committees_json.read_text())
+    data = _official_committee_members(cfg, json.loads(cfg.committees_json.read_text()), _roster(cfg))
     p = cfg.standing_committee_prefix
     return {c: [m["bioguide"] for m in ms if m.get("bioguide")] for c, ms in data.items() if c.startswith(p) and len(c) == 4}
 
@@ -1117,7 +1131,7 @@ def site_core_checks(cfg: Config, raw: dict, core: dict, bridge_status: str) -> 
     missing = [b for b in seated if b not in {s["id"] for s in core["senators"]}]
     out = [Check("Site: every senator's position and party match the sources", not wrong and not missing, f"wrong {wrong[:5]} missing {missing[:5]}" if wrong or missing else f"{len(core['senators'])} senators")]
 
-    data = json.loads(cfg.committees_json.read_text())
+    data = _official_committee_members(cfg, json.loads(cfg.committees_json.read_text()), seated)
     flow = _eb_committee_flow(cfg)
     wrong, scores = [], {b: float(r["nominate_dim1"]) for b, r in rows.items() if r["nominate_dim1"] not in ("", None)}
     standing = [c for c in core["committees"] if not c.get("votes_only")]
