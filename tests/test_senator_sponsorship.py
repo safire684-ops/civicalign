@@ -140,12 +140,28 @@ def test_the_profiles_carry_the_same_counts(core, sponsorship):
     assert {s["id"]: s["sponsorship"] for s in core["senators"]} == summary
 
 
-def test_party_success_rates_are_unchanged_by_the_shared_reader(po):
-    # The live Senate page figures (December 13, 2026 release) for the same snapshot.
-    p = po["parties"]
-    assert (p["D"]["introduced"], p["D"]["reported"], p["D"]["passed"], p["D"]["enacted"]) == (2912, 181, 112, 5)
-    assert (p["R"]["introduced"], p["R"]["reported"], p["R"]["passed"], p["R"]["enacted"]) == (2956, 284, 171, 42)
-    assert (p["I"]["introduced"], p["I"]["reported"], p["I"]["passed"], p["I"]["enacted"]) == (74, 1, 1, 0)
+def test_party_success_rates_are_unchanged_by_the_shared_reader(po, raw):
+    # Before the shared reader, the party figures came straight from the saved bill and outcome tables. Tally them
+    # that way here, with each sponsor's party taken from this file's own reading of the official archive, and
+    # require every figure to match. (This test first pinned the December 13, 2026 figures -- D 2912/181/112/5,
+    # R 2956/284/171/42, I 74/1/1/0 -- which matched; pinning them stopped every daily update once senators
+    # introduced new bills, so the same comparison now runs on each day's verified snapshot.)
+    from civicalign.ideology import bill_outcomes as BO
+    outs = {r["bill_id"]: r for r in BO.current(DEFAULT)}
+    want: dict[str, collections.Counter] = {}
+    for row in BL.current(DEFAULT):
+        b, o = row["bill_id"], outs[row["bill_id"]]
+        rep = any(c["reported"] for c in row["referred_committees"])
+        g = want.setdefault(raw[b]["party"], collections.Counter())
+        g["introduced"] += 1
+        g["reported"] += rep
+        g["passed"] += o["passed_senate"]
+        g["enacted"] += o["enacted"]
+        g["reported_passed"] += rep and o["passed_senate"]
+        g["passed_unreported"] += (not rep) and o["passed_senate"]
+    assert set(outs) == set(raw) == {r["bill_id"] for r in BL.current(DEFAULT)}
+    assert {p: {k: g[k] for k in ("introduced",) + STAGES} for p, g in po["parties"].items()} == \
+        {p: {k: g[k] for k in ("introduced",) + STAGES} for p, g in want.items()}
 
 
 # ---- the page's own code ----
