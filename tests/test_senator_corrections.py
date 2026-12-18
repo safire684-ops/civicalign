@@ -22,6 +22,7 @@ from test_site import failed
 
 HERN, ARMSTRONG, VANCE, HUSTED = "H001082", "A000383", "V000137", "H001104"
 CHECKED = {HUSTED: "2026-12-17"}   # every other entry was checked on December 13, 2026
+LAST_CHECK = "2026-12-17"
 
 
 @pytest.fixture(scope="module")
@@ -43,7 +44,9 @@ def write(tmp_path, body) -> object:
 
 # ---- the file itself ----
 def test_every_correction_is_officially_sourced_and_dated(record):
-    assert SR.load(DEFAULT, "2026-12-13") is not None
+    assert SR.load(DEFAULT, LAST_CHECK) is not None
+    with pytest.raises(SR.RecordError, match="not in the future"):
+        SR.load(DEFAULT, "2026-12-16")       # the day before Husted's entry was checked
     for k, s in record["sources"].items():
         assert re.match(r"https://([a-z]+\.)*senate\.gov/", s["url"]) and s["title"].startswith("U.S. Senate"), k
     entries = list(record["service_end"].items()) + [(sid, r) for ms in record["committee_members"].values() for sid, r in ms.items()]
@@ -83,15 +86,15 @@ def test_an_unsourced_or_malformed_entry_is_refused(tmp_path, bad, message):
 def test_a_committee_entry_is_added_only_for_a_seated_senator_the_roster_lacks():
     listed = json.loads(DEFAULT.committees_json.read_text())
     seated = {p["id"]["bioguide"] for p in json.loads(DEFAULT.roster_json.read_text()) if p["terms"][-1]["type"] == "sen"}
-    add = SR.committee_additions(DEFAULT, listed, seated, "2026-12-13")
+    add = SR.committee_additions(DEFAULT, listed, seated, LAST_CHECK)
     assert [m["bioguide"] for m in add.get("SSHR", [])] == [HERN]
     m = add["SSHR"][0]
     assert m["official"]["source_url"].endswith("committee_memberships_SSHR.htm") and m["official"]["retrieved_at"] == "2026-12-13T22:20:00Z"
     caught_up = copy.deepcopy(listed)
     caught_up["SSHR"].append({"bioguide": HERN, "name": "Kevin Hern", "party": "majority", "rank": 12})
-    assert SR.committee_additions(DEFAULT, caught_up, seated, "2026-12-13") == {}, "the roster caught up: the entry retires itself"
-    assert SR.committee_additions(DEFAULT, listed, seated - {HERN}, "2026-12-13") == {}, "never adds someone no longer seated"
-    assert any("now lists them" in r for r in SR.retired(DEFAULT, caught_up, seated, {}, "2026-12-13"))
+    assert SR.committee_additions(DEFAULT, caught_up, seated, LAST_CHECK) == {}, "the roster caught up: the entry retires itself"
+    assert SR.committee_additions(DEFAULT, listed, seated - {HERN}, LAST_CHECK) == {}, "never adds someone no longer seated"
+    assert any("now lists them" in r for r in SR.retired(DEFAULT, caught_up, seated, {}, LAST_CHECK))
 
 
 def test_the_committee_record_carries_the_official_source():
