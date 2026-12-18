@@ -227,7 +227,7 @@ def test_the_overview_has_every_required_part():
     for part in ("<h4>Sponsor</h4>", "<h4>Summary</h4>", "<h4>What it would change</h4>", "<h4>What a Yes or No vote meant</h4>",
                  "<h4>Current status</h4>", "<h4>How a senator voted</h4>"):
         assert part in body, part
-    assert "CivicAlign doesn't write its own" in body and "${NA}" in body
+    assert "50degrees doesn't write its own" in body and "${NA}" in body
 
 
 def test_bills_link_with_the_senator_from_every_entry_point():

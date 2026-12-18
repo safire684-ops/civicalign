@@ -331,6 +331,189 @@ def record_summary(cfg: Config) -> dict:
 PARTY_RATE_STAGES = ("reported", "passed", "enacted")
 
 
+COMMITTEE_PARTIES = ("D", "R", "I")
+COMMITTEE_BILL_FIELDS = ["number", "title", "sponsor_id", "sponsor_party", "introduced", "referred", "reported",
+                         "discharged", "passed_senate", "enacted", "public_law"]
+
+
+def committee_sponsorship(cfg: Config, flows: dict[str, dict]) -> tuple[dict, dict]:
+    """Legislative sponsorship per Senate standing committee (December 2026, for the owner's review).
+
+    The same Senate bills (S.) and the same committee activity as each committee's "Legislative Activity" counts
+    (bill_tallies.committee_tallies), split by the party of the bill's primary sponsor as the official record lists
+    it. Sponsorship says who introduced a bill; committee action is what the committee's own record shows:
+      referred           the committee's record has a "Referred To" activity (the base for the reported rate)
+      reported           of those, the committee's record also has a "Reported" activity
+      not_reported       referred, with no "Reported" activity on record (no reason is inferred)
+      discharged         referred, and the record has "Discharged From" for this committee
+      reported_without_referral  reported with no referral on record (e.g. an original bill); kept out of the rate
+    A bill referred to two committees counts for each. Cosponsorships of the referred bills are counted by the
+    cosponsor's party as the record lists it; withdrawn cosponsorships are left out and counted apart.
+    Every split must add up to the committee's existing counts, or the build stops.
+    Returns (summary per committee code, bill list per committee code)."""
+    from .ideology import bill_outcomes as BO
+    cls, outs = {r["bill_id"]: r for r in BL.current(cfg)}, {r["bill_id"]: r for r in BO.current(cfg)}
+    if not cls or set(cls) != set(outs):
+        raise BP.BuildError("the saved bill and outcome tables don't cover the same Senate bills")
+    if any(cls[b]["bill_fingerprint"] != outs[b]["bill_fingerprint"] for b in cls):
+        raise BP.BuildError("bill and outcome tables come from different archive content")
+    rec = {}
+    with zipfile.ZipFile(cfg.billflow_zip) as z:
+        I.source_entry(cfg, I.snapshot(cfg), cfg.billflow_zip.name)     # refuses a file that is not the verified one
+        for member in z.namelist():
+            if not member.endswith(".xml"):
+                continue
+            bill = ET.fromstring(z.read(member)).find("bill")
+            if bill is None or bill.findtext("type") != "S" or int(bill.findtext("congress") or 0) != cfg.congress:
+                continue
+            sp = bill.findall("sponsors/item")
+            rec["S" + bill.findtext("number")] = (
+                (sp[0].findtext("party") or "").strip() if len(sp) == 1 else None,
+                [((c.findtext("party") or "").strip(), bool((c.findtext("sponsorshipWithdrawnDate") or "").strip()))
+                 for c in bill.findall("cosponsors/item")])
+    if set(rec) != set(cls):
+        raise BP.BuildError("the bill archive and the saved bill table list different Senate bills")
+    for b, (party, cos) in rec.items():
+        name = cls[b]["primary_sponsor_name"] or ""
+        if party not in COMMITTEE_PARTIES or f"[{party}-" not in name:
+            raise BP.BuildError(f"{b}: the sponsor's party ({party!r}) doesn't match the record's sponsor line {name!r}")
+        if any(p not in COMMITTEE_PARTIES for p, _ in cos):
+            raise BP.BuildError(f"{b}: a cosponsor has an unexpected party")
+    zero = lambda: {p: 0 for p in COMMITTEE_PARTIES}
+    out, lists = {}, {}
+    for code in sorted(flows):
+        g = {k: zero() for k in ("referred", "reported", "not_reported", "discharged", "reported_without_referral")}
+        cos, rows = {"by_party": zero(), "withdrawn": 0, "bills_with_none": 0}, []
+        for b in sorted(cls, key=lambda x: int(x[1:])):
+            act = next((c for c in cls[b]["referred_committees"] if c["committee_id"] == code), None)
+            if not act or not (act["referred"] or act["reported"]):
+                continue
+            party, cs = rec[b]
+            o = outs[b]
+            if act["referred"]:
+                g["referred"][party] += 1
+                g["reported" if act["reported"] else "not_reported"][party] += 1
+                g["discharged"][party] += bool(act["discharged"])
+                cur = [p for p, w in cs if not w]
+                cos["withdrawn"] += len(cs) - len(cur)
+                cos["bills_with_none"] += not cur
+                for p in cur:
+                    cos["by_party"][p] += 1
+            else:
+                g["reported_without_referral"][party] += 1
+            rows.append([int(b[1:]), cls[b]["title"], cls[b]["sponsor_bioguide_id"], party,
+                         cls[b]["introduced_date"], (act["referred_date"] or "")[:10] or None if act["referred"] else None,
+                         (act["reported_date"] or "")[:10] or None if act["reported"] else None, int(bool(act["discharged"])),
+                         o["passed_senate_date"] if o["passed_senate"] else None, int(bool(o["enacted"])),
+                         (o["public_law_number"] or None) if o["enacted"] else None])
+        total = lambda k: sum(g[k].values())
+        F = flows[code]
+        want = (F["referred"]["total"]["v"], F["reported"]["total"]["v"], F["reported_without_referral"]["v"])
+        have = (total("referred"), total("reported") + total("reported_without_referral"), total("reported_without_referral"))
+        if want != have:
+            raise BP.BuildError(f"{code}: the sponsorship split {have} doesn't add up to the committee's counts {want}")
+        out[code] = {**g, "cosponsorships": cos}
+        rows.sort(key=lambda r: (r[4] or "", r[0]), reverse=True)
+        lists[code] = rows
+    return out, lists
+
+
+def senate_bills(cfg: Config) -> tuple[dict, dict, dict]:
+    """Every Senate bill (S.) of this Congress, read once from the verified bill-status archive and checked against the
+    saved bill and outcome tables (same bills, same archive content, sponsor party matching the record's sponsor line).
+    Returns (bill table, outcome table, archive record) keyed by bill id like "S123". The archive record holds the
+    sponsor's party and id as the record lists them, the Congress.gov link, and every cosponsorship."""
+    from .ideology import bill_outcomes as BO
+    cls, outs = {r["bill_id"]: r for r in BL.current(cfg)}, {r["bill_id"]: r for r in BO.current(cfg)}
+    if not cls or set(cls) != set(outs):
+        raise BP.BuildError("the saved bill and outcome tables don't cover the same Senate bills")
+    stale = [b for b in cls if cls[b]["bill_fingerprint"] != outs[b]["bill_fingerprint"]]
+    if stale:
+        raise BP.BuildError(f"bill and outcome tables come from different archive content: {stale[:5]}")
+    rec = {}
+    with zipfile.ZipFile(cfg.billflow_zip) as z:
+        I.source_entry(cfg, I.snapshot(cfg), cfg.billflow_zip.name)     # refuses a file that is not the verified one
+        for member in z.namelist():
+            if not member.endswith(".xml"):
+                continue
+            bill = ET.fromstring(z.read(member)).find("bill")
+            if bill is None or bill.findtext("type") != "S" or int(bill.findtext("congress") or 0) != cfg.congress:
+                continue
+            sp = bill.findall("sponsors/item")
+            rec["S" + bill.findtext("number")] = {
+                "party": (sp[0].findtext("party") or "").strip() if len(sp) == 1 else None,
+                "sponsor": (sp[0].findtext("bioguideId") or "").strip() if len(sp) == 1 else None,
+                "url": (bill.findtext("legislationUrl") or "").strip(),
+                "cosponsors": [{"id": (c.findtext("bioguideId") or "").strip(), "party": (c.findtext("party") or "").strip(),
+                                "original": c.findtext("isOriginalCosponsor") == "True",
+                                "withdrawn": bool((c.findtext("sponsorshipWithdrawnDate") or "").strip())}
+                               for c in bill.findall("cosponsors/item")]}
+    if set(rec) != set(cls):
+        raise BP.BuildError("the bill archive and the saved bill table list different Senate bills")
+    for b, r in rec.items():
+        name = cls[b]["primary_sponsor_name"] or ""
+        if not r["party"] or f"[{r['party']}-" not in name:
+            raise BP.BuildError(f"{b}: the sponsor's party ({r['party']!r}) doesn't match the record's sponsor line {name!r}")
+        if r["sponsor"] != cls[b]["sponsor_bioguide_id"]:
+            raise BP.BuildError(f"{b}: the archive's sponsor id doesn't match the saved bill table")
+    return cls, outs, rec
+
+
+SPONSOR_PARTIES = ("D", "R", "I")
+SPONSORED_FIELDS = ["number", "title", "introduced", "reported", "passed_senate", "enacted", "public_law", "law_date", "by_request"]
+
+
+def senator_sponsorship(cfg: Config, senator_ids: set[str]) -> tuple[dict, dict]:
+    """Sponsorship per senator (owner-approved, December 2026), on the same Senate bills (S.) and the same rules as
+    party_outcomes, so each senator's counts add up exactly to the party totals.
+
+    Primary sponsorship: bills sponsored (the base for every percentage), reported by a Senate standing committee, passed the
+    Senate, became law, passed among committee-reported bills, and passed with no committee report on record.
+    Cosponsorship, kept apart: current cosponsorships of Senate bills (withdrawn ones excluded and counted separately),
+    how many were signed when the bill was introduced, and the party of each bill's sponsor as the record lists it.
+    Returns (summary per senator, list of each senator's sponsored bills)."""
+    cls, outs, rec = senate_bills(cfg)
+    empty = lambda: {"sponsored": 0, "reported": 0, "passed": 0, "enacted": 0, "reported_passed": 0, "passed_unreported": 0,
+                     "cosponsored": {"current": 0, "original": 0, "withdrawn": 0, "by_party": {p: 0 for p in SPONSOR_PARTIES}}}
+    out = {sid: empty() for sid in senator_ids}
+    lists: dict[str, list] = {sid: [] for sid in senator_ids}
+    for b in sorted(cls, key=lambda x: int(x[1:])):
+        c, o, r = cls[b], outs[b], rec[b]
+        if r["sponsor"] not in out:
+            raise BP.BuildError(f"{b}: sponsor {r['sponsor']} isn't a senator on the site, so the totals wouldn't add up")
+        if r["party"] not in SPONSOR_PARTIES:
+            raise BP.BuildError(f"{b}: unexpected sponsor party {r['party']!r}")
+        url = f"https://www.congress.gov/bill/{cfg.congress}th-congress/senate-bill/{b[1:]}"   # same form as build_pages
+        if r["url"] and r["url"] != url:      # 276 records carry no link; where one is given it must be this one
+            raise BP.BuildError(f"{b}: the record's Congress.gov link isn't the expected one: {r['url']!r}")
+        g, rep, passed = out[r["sponsor"]], any(x["reported"] for x in c["referred_committees"]), bool(o["passed_senate"])
+        g["sponsored"] += 1
+        g["reported"] += rep
+        g["passed"] += passed
+        g["enacted"] += bool(o["enacted"])
+        g["reported_passed"] += rep and passed
+        g["passed_unreported"] += (not rep) and passed
+        lists[r["sponsor"]].append([int(b[1:]), c["title"], c["introduced_date"], int(rep), o["passed_senate_date"] if passed else None,
+                                    int(bool(o["enacted"])), (o["public_law_number"] or None) if o["enacted"] else None,
+                                    (o["became_public_law_date"] or o["enacted_date"]) if o["enacted"] else None, int(bool(c["sponsor_by_request"]))])
+        current = [cs["id"] for cs in r["cosponsors"] if not cs["withdrawn"]]
+        if len(current) != len(set(current)):     # a bill counts once per senator (S1383 lists one senator twice, both withdrawn)
+            raise BP.BuildError(f"{b}: a senator is listed twice as a current cosponsor")
+        for cs in r["cosponsors"]:
+            if cs["id"] not in out:
+                raise BP.BuildError(f"{b}: cosponsor {cs['id']} isn't a senator on the site, so the totals wouldn't add up")
+            k = out[cs["id"]]["cosponsored"]
+            if cs["withdrawn"]:
+                k["withdrawn"] += 1
+                continue
+            k["current"] += 1
+            k["original"] += cs["original"]
+            k["by_party"][r["party"]] += 1
+    for sid in lists:
+        lists[sid].sort(key=lambda x: (x[2] or "", x[0]), reverse=True)
+    return out, lists
+
+
 def party_outcomes(cfg: Config, caucus: dict[str, str]) -> dict:
     """Legislative success by party (owner's definitions, December 2026).
 
@@ -341,30 +524,8 @@ def party_outcomes(cfg: Config, caucus: dict[str, str]) -> dict:
     from the saved bill table (bills.py: a Senate committee activity starting "Reported"); passed and enacted from
     the saved outcome table (bill_outcomes.py), the same rules the Legislative Outcomes card uses. `caucus` maps a
     senator's id to the party they caucus with ("D" or "R"), for the secondary view that groups independents."""
-    from .ideology import bill_outcomes as BO
-    cls, outs = {r["bill_id"]: r for r in BL.current(cfg)}, {r["bill_id"]: r for r in BO.current(cfg)}
-    if not cls or set(cls) != set(outs):
-        raise BP.BuildError("the saved bill and outcome tables don't cover the same Senate bills")
-    stale = [b for b in cls if cls[b]["bill_fingerprint"] != outs[b]["bill_fingerprint"]]
-    if stale:
-        raise BP.BuildError(f"bill and outcome tables come from different archive content: {stale[:5]}")
-    party = {}
-    with zipfile.ZipFile(cfg.billflow_zip) as z:
-        I.source_entry(cfg, I.snapshot(cfg), cfg.billflow_zip.name)     # refuses a file that is not the verified one
-        for member in z.namelist():
-            if not member.endswith(".xml"):
-                continue
-            bill = ET.fromstring(z.read(member)).find("bill")
-            if bill is None or bill.findtext("type") != "S" or int(bill.findtext("congress") or 0) != cfg.congress:
-                continue
-            sp = bill.findall("sponsors/item")
-            party["S" + bill.findtext("number")] = (sp[0].findtext("party") or "").strip() if len(sp) == 1 else None
-    if set(party) != set(cls):
-        raise BP.BuildError("the bill archive and the saved bill table list different Senate bills")
-    for b, p in party.items():
-        name = cls[b]["primary_sponsor_name"] or ""
-        if not p or f"[{p}-" not in name:
-            raise BP.BuildError(f"{b}: the sponsor's party ({p!r}) doesn't match the record's sponsor line {name!r}")
+    cls, outs, rec = senate_bills(cfg)
+    party = {b: r["party"] for b, r in rec.items()}
 
     def tally(group_of) -> dict:
         out: dict[str, dict] = {}
@@ -482,6 +643,10 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
             **{k: c[k] for k in ("code", "name", "official_name", "name_source", "name_retrieved", "left_out", "sentence",
                                  "committee_median", "committee_senate_drift", "committee_public_drift", "listed", "scored")},
             "members": roster, "referred": flow["referred"]["total"]["v"], "reported": flow["reported"]["total"]["v"], "reported_without_referral": flow["reported_without_referral"]["v"]})
+    csum, clists = committee_sponsorship(cfg, {c["code"]: c["bills"] for c in d["p6"]["committees"]})
+    for c in committees:
+        if c["code"] in csum:
+            c["sponsorship"] = csum[c["code"]]
     for cv in drop["committee_votes"]:     # a committee with verified votes but no Engine B membership (e.g. Intelligence)
         code = cv["committee"]["code"]
         if code not in names:
@@ -509,6 +674,9 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
         "record": record_summary(cfg), "health": H.report(cfg),
         "photos": {"sources": PH.read_manifest(cfg).get("sources", []), "unavailable": sorted(PH.read_manifest(cfg)["unavailable"])},
     }
+    summary, sponsored = senator_sponsorship(cfg, {s["id"] for s in senators})
+    for s in senators:
+        s["sponsorship"] = summary[s["id"]]
     pics = PH.read_manifest(cfg)["photos"]
     for s in senators:
         s["photo"] = f"photos/{s['id']}.jpg" if s["id"] in pics else None
@@ -529,6 +697,10 @@ def assemble(cfg: Config = DEFAULT) -> tuple[dict, dict, dict]:
                                  "enacted": {k: O["enacted"][k]["ids"] for k in ("LIBERAL_SPONSOR", "CONSERVATIVE_SPONSOR", "ZERO_SCORE_SPONSOR", "UNKNOWN")}, "bills": O["bills"]},
                     "party_outcomes": party_outcomes(cfg, {s["id"]: PARTY[s["caucus"]] for s in senators if s.get("caucus") in PARTY}),
                     "committee_bills": d["p6"]["bills"], "sponsors": {k: {"p0": v["score"].get("p0"), "d": v["score"].get("d")} for k, v in d["p6"]["sponsors"].items()}}
+    engine_bills["sponsored"] = {"retrieved_at": max(r["retrieved_at"] for r in BL.current(cfg)), "fields": SPONSORED_FIELDS,
+                                 "link": f"https://www.congress.gov/bill/{cfg.congress}th-congress/senate-bill/", "bills": sponsored}
+    engine_bills["committee_sponsored"] = {"retrieved_at": max(r["retrieved_at"] for r in BL.current(cfg)), "fields": COMMITTEE_BILL_FIELDS,
+                                           "link": f"https://www.congress.gov/bill/{cfg.congress}th-congress/senate-bill/", "bills": clists}
     return core, derived, engine_bills
 
 
@@ -538,7 +710,11 @@ def build(cfg: Config = DEFAULT) -> dict[str, bytes]:
     template = TEMPLATE.read_text()
     if template.count("<!--DATA-->") != 1:
         raise BP.BuildError("site template must contain <!--DATA--> exactly once")
+    sponsored = engine_bills.pop("sponsored")
+    committee_sponsored = engine_bills.pop("committee_sponsored")
     pages = {"data/derived.json": _dump(derived).encode(), "data/engine_bills.json": _dump(engine_bills).encode(),
+             "data/sponsored.json": _dump(sponsored).encode(),
+             "data/committee_sponsored.json": _dump(committee_sponsored).encode(),
              "data/bill_details.json": _dump(bill_details(cfg, L.load(cfg)["bills"])).encode(), "data/supplement.json": _dump(with_record(L.supplement(L.load(cfg), cfg), cfg)).encode()}
     bad = PH.verify(cfg)
     if bad:

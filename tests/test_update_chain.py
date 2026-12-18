@@ -11,7 +11,11 @@ Since Step 5C the update runs daily on the Engine B pipeline: fetch -> verify ->
 -> build pages -> tests -> supervisor -> commit. The old page builder and its
 tests are gone from the automation.
 """
+import io
 import json
+import time
+import urllib.error
+import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,7 +42,7 @@ def _agent(name, src: Path, raw: Path, ok=True, critical=True, key=None):
     return Agent(name=name, url=src.as_uri(), target=raw / src.name,
                  validate=(lambda p: None) if ok else (lambda p: "rejected on purpose"),
                  min_bytes=1, critical=critical, vintage=f"{name} vintage",
-                 content_key=key or (lambda p: p.read_bytes().hex()))
+                 content_key=key or (lambda p: p.read_bytes().hex()), retry_waits=())
 
 
 def test_a_failed_critical_source_replaces_nothing(tmp_path):
@@ -103,6 +107,109 @@ def test_zip_change_detection_ignores_archive_timestamps(tmp_path):
     make(tmp_path / "one.zip", (2026, 9, 21, 0, 0, 0)); make(tmp_path / "two.zip", (2026, 9, 28, 0, 0, 0))
     assert (tmp_path / "one.zip").read_bytes() != (tmp_path / "two.zip").read_bytes()
     assert zip_content_key(tmp_path / "one.zip") == zip_content_key(tmp_path / "two.zip")
+
+
+class _Response:
+    """What urlopen hands back: headers, a body, and a context manager."""
+    def __init__(self, body: bytes, length: int | None = None, kind="application/zip"):
+        self.body, self.headers = io.BytesIO(body), {"Content-Type": kind}
+        self.headers["Content-Length"] = str(len(body) if length is None else length)
+
+    def read(self, n=-1):
+        return self.body.read(n)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _zip_bytes(n=3) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for i in range(n):
+            z.writestr(f"bill{i}.xml", f"<bill>{i}</bill>")
+    return buf.getvalue()
+
+
+def _zip_agent(tmp_path, checked=None):
+    def validate(p):
+        if checked is not None:
+            checked.append(p.stat().st_size)
+        try:
+            zipfile.ZipFile(p).close()
+        except zipfile.BadZipFile:
+            return "not a valid zip"
+        return None
+    return Agent(name="bills", url="https://example.invalid/bills.zip", target=tmp_path / "raw" / "bills.zip",
+                 validate=validate, min_bytes=1, content_key=zip_content_key)
+
+
+def _serve(monkeypatch, *answers):
+    """urlopen answers in order (a _Response or an exception); returns the list of calls and the pauses taken."""
+    calls, pauses, queue = [], [], list(answers)
+
+    def urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        a = queue.pop(0)
+        if isinstance(a, Exception):
+            raise a
+        return a
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(time, "sleep", pauses.append)
+    return calls, pauses
+
+
+def test_a_download_cut_short_is_tried_again_and_the_whole_file_passes_the_same_checks(tmp_path, monkeypatch):
+    whole, checked = _zip_bytes(), []
+    calls, pauses = _serve(monkeypatch, _Response(whole[:20], length=len(whole)), _Response(whole))
+    f = _zip_agent(tmp_path, checked).fetch(tmp_path / "staging")
+    assert f.ok and len(calls) == 2 and pauses == [15]
+    assert checked == [len(whole)], "the cut-short file never reaches the checks; the whole one does"
+    assert f.staged.read_bytes() == whole
+    assert f"download cut short: received 20 of {len(whole):,} bytes" in f.message and "attempt 2 of 3" in f.message
+
+
+def test_a_download_that_keeps_failing_still_fails_and_replaces_nothing(tmp_path, monkeypatch):
+    whole = _zip_bytes()
+    calls, pauses = _serve(monkeypatch, *[_Response(whole[:20], length=len(whole)) for _ in range(3)])
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "bills.zip").write_bytes(b"previous verified file")
+    snap = run_snapshot([_zip_agent(tmp_path)], raw)
+    assert not snap.accepted and snap.failed_critical == ["bills"]
+    assert len(calls) == 3 and pauses == [15, 60]
+    assert (raw / "bills.zip").read_bytes() == b"previous verified file"
+    assert "download cut short" in snap.results[0].message and not (raw / "SNAPSHOT.json").exists()
+
+
+def test_every_attempt_is_held_to_the_same_checks(tmp_path, monkeypatch):
+    page = b"<html>Service Unavailable</html>" * 100
+    checked = []
+    calls, _ = _serve(monkeypatch, *[_Response(page, kind="text/html") for _ in range(3)])
+    f = _zip_agent(tmp_path, checked).fetch(tmp_path / "staging")
+    assert not f.ok and len(calls) == 3 and checked == [len(page)] * 3
+    assert f.message.startswith(f"rejected: not a valid zip [{len(page):,} bytes, text/html]")
+
+
+def test_a_refusal_is_not_asked_again_but_a_server_error_is(tmp_path, monkeypatch):
+    def err(code):
+        return urllib.error.HTTPError("https://example.invalid/bills.zip", code, "x", {}, None)
+    calls, _ = _serve(monkeypatch, err(404))
+    assert not _zip_agent(tmp_path).fetch(tmp_path / "s1").ok and len(calls) == 1
+    calls, _ = _serve(monkeypatch, err(403))
+    assert not _zip_agent(tmp_path).fetch(tmp_path / "s2").ok and len(calls) == 1
+    calls, _ = _serve(monkeypatch, err(503), urllib.error.URLError("connection reset"), _Response(_zip_bytes()))
+    f = _zip_agent(tmp_path).fetch(tmp_path / "s3")
+    assert f.ok and len(calls) == 3 and "attempt 3 of 3" in f.message
+
+
+def test_every_real_source_gets_the_same_retries_within_the_job_time_limit():
+    agents = sources.all_agents()
+    assert all(a.attempts == 3 and a.retry_waits == (15, 60) for a in agents)
+    limit = int(next(l for l in WORKFLOW.read_text().splitlines() if "timeout-minutes" in l).split(":")[1].split()[0])
+    assert sum(Agent.retry_waits) < 2 * 60 < limit * 60
 
 
 def test_every_headline_source_is_critical_and_labelled_with_its_vintage():
