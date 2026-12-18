@@ -950,7 +950,8 @@ def _bill_archives(cfg: Config) -> dict:
 
 def site_photo_checks(cfg: Config, core: dict, pages: dict) -> list[Check]:
     """Every senator's published photo is the saved official file, byte for byte, and a JPEG; a senator with
-    no photo is one the photo record lists as unavailable. Reads data/photos directly, not through photos.py."""
+    no photo is one the photo record lists as unavailable, or as waiting to retry after a download failed.
+    Reads data/photos directly, not through photos.py."""
     import hashlib as _h
     folder = cfg.ideology_dir.parent / "photos"
     record = json.loads((folder / "PHOTOS.json").read_text()) if (folder / "PHOTOS.json").exists() else {"photos": {}, "unavailable": {}}
@@ -958,7 +959,7 @@ def site_photo_checks(cfg: Config, core: dict, pages: dict) -> list[Check]:
     for s in core["senators"]:
         sid, path = s["id"], s.get("photo")
         if path is None:
-            if sid not in record["unavailable"]:
+            if sid not in record["unavailable"] and sid not in record.get("retry", {}):
                 missing.append(sid)
             continue
         body = pages.get(path)
@@ -968,9 +969,11 @@ def site_photo_checks(cfg: Config, core: dict, pages: dict) -> list[Check]:
             wrong.append(sid)
     extra = sorted(k for k in pages if k.startswith("photos/") and k[7:-4] not in record["photos"])
     shown = sum(1 for s in core["senators"] if s.get("photo"))
+    retrying = sum(1 for s in core["senators"] if not s.get("photo") and s["id"] in record.get("retry", {}))
     return [Check("Site: every senator photo is the saved official file, or listed as unavailable", not wrong and not missing and not extra,
                   f"wrong {wrong[:5]} unlisted {missing[:5]} extra {extra[:3]}" if wrong or missing or extra else
-                  f"{shown} photos; {len(core['senators']) - shown} listed as unavailable")]
+                  f"{shown} photos; {len(core['senators']) - shown - retrying} listed as unavailable"
+                  + (f"; {retrying} waiting to retry a failed download" if retrying else ""))]
 
 
 # The owner's voting-history display policy (December 2026), held here independently of the builder:

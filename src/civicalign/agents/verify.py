@@ -1,6 +1,7 @@
 """Pre-build consistency checks on the snapshot: the roster, the join keys, the
-record counts. Runs every week before the pipeline builds anything, and fails the
-run on any problem so the previous verified site stays live.
+record counts. Runs every day before the pipeline builds anything, and fails the
+run on any problem so the previous verified site stays live. The seat and vote
+checks (agents/seats.py) are written to stay valid across a new Congress.
 
 python -m civicalign.agents.verify
 """
@@ -12,7 +13,10 @@ from dataclasses import dataclass
 
 from ..config import DEFAULT, Config
 from ..sources import rosters, voteview
+from . import seats
 from .base import load_snapshot
+
+FAILED_FILE = "snapshot_checks_failed.json"   # in data/processed (not committed); the data alert quotes it
 
 
 @dataclass
@@ -39,7 +43,7 @@ def _former_senators(cfg: Config) -> set[str]:
 def checks(cfg: Config = DEFAULT) -> list[Check]:
     out: list[Check] = []
 
-    # --- roster: exactly 100 seats, at most two per state --------------------
+    # --- roster: vacancies allowed, at most two per state ---------------------
     roster = rosters.load_current_senators(cfg.roster_json)
     problem = rosters.senate_fill_problem([s.state for s in roster.values()])
     empty = rosters.vacancies([s.state for s in roster.values()])
@@ -52,13 +56,29 @@ def checks(cfg: Config = DEFAULT) -> list[Check]:
     out.append(Check("no state has more than two current senators", not crowded, str(crowded) if crowded else f"{len(per_state)} states"))
 
     # --- scores join the roster; unscored senators are allowed, invented ones are not
+    # A fixed floor (it was "at least 80 scored") would stop every update after January 3, when a third of the seats can
+    # be new. Each senator and each roll call is checked instead (agents/seats.py).
+    seated = seats.seated_people(cfg.roster_json)
+    today = (load_snapshot(cfg.raw_dir).get("run_utc") or "")[:10]
     try:
         scores = voteview.load_scores(cfg.members_csv, cfg.congress, roster, cfg.score_column, cfg.min_roll_calls)
         stray = [b for b in scores if b not in roster]
-        out.append(Check("every scored senator is on the current roster", not stray, f"{len(scores)} scored, {len(roster) - len(scores)} awaiting {cfg.min_roll_calls} votes"))
-        out.append(Check("a plausible number of senators carry a score", 80 <= len(scores) <= 100, str(len(scores))))
+        out.append(Check("every scored senator is on the current roster", not stray, f"{len(scores)} scored, {len(roster) - len(scores)} unscored"))
+        if cfg.rollcalls_csv.exists() and cfg.votes_csv.exists():
+            dates, per_roll, per_senator = seats.vote_records(cfg.rollcalls_csv, cfg.votes_csv, cfg.members_csv, cfg.congress)
+            out += [Check(*c) for c in seats.vote_checks(seated, set(scores), dates, per_roll, per_senator, cfg.min_roll_calls)]
+        else:
+            out.append(Check("Voteview roll-call and vote files are present", False, "missing"))
     except Exception as exc:
         out.append(Check("Voteview member file parses and joins the roster", False, f"{type(exc).__name__}: {exc}"))
+
+    # --- the roster's dates, departures and newcomers against the last accepted check
+    try:
+        accepted = json.loads(cfg.accepted_roster_json.read_text())["seated"] if cfg.accepted_roster_json.exists() else None
+        departures = json.loads(cfg.departures_json.read_text())["departures"] if cfg.departures_json.exists() else []
+        out += [Check(*c) for c in seats.roster_checks(seated, today or "9999-12-31", accepted, departures)]
+    except Exception as exc:
+        out.append(Check("roster dates and departures can be checked", False, f"{type(exc).__name__}: {exc}"))
 
     # --- committees: membership file joins the roster ------------------------
     try:
@@ -120,13 +140,31 @@ def main() -> int:
     for c in results:
         print(c.line())
     failed = [c for c in results if not c.ok]
+    report = DEFAULT.processed_dir / FAILED_FILE
     print()
     if failed:
         print(f"  {len(failed)} check(s) failed: " + "; ".join(c.name for c in failed))
         print("  Nothing is rebuilt or published from this snapshot.")
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(json.dumps([{"check": c.name, "detail": c.detail} for c in failed], indent=1) + "\n")
         return 1
+    report.unlink(missing_ok=True)
+    record_accepted(DEFAULT)
     print(f"  all {len(results)} checks passed.")
     return 0
+
+
+def record_accepted(cfg: Config = DEFAULT) -> None:
+    """Keep the roster this check accepted, for the next run's departure check and for matching departed senators'
+    past votes by their Senate id. It is committed only when every later gate passes too (the daily commit step), so a
+    failed run never moves it. No timestamp: the file changes only when the roster does, so an unchanged day still
+    makes no commit."""
+    path = cfg.accepted_roster_json
+    previous = json.loads(path.read_text()) if path.exists() else None
+    body = {"note": "The Senate roster the last accepted daily check saw, and senators seated at an earlier accepted check who have "
+                    "left since (agents/verify.py, agents/seats.py). Written by the pipeline; not edited by hand.",
+            **seats.accepted_record(seats.seated_people(cfg.roster_json), previous)}
+    path.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":

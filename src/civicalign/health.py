@@ -123,14 +123,20 @@ def report(cfg: Config = DEFAULT, today: date | None = None) -> dict:
     # senator photos
     from . import photos as PH
     pics = PH.read_manifest(cfg)
-    if pics["photos"] or pics["unavailable"]:
+    if pics["photos"] or pics["unavailable"] or pics["retry"]:
         bad = PH.verify(cfg)
         if bad:
             add("error", "photos_broken", f"Saved senator photos don't match their records: {'; '.join(bad[:5])}.")
         missing = [f"{p['name']} (since {p['since']})" for p in pics["unavailable"].values()]
-        add("warn" if missing else "ok", "photos_missing",
-            f"{len(missing)} {'senator has' if len(missing) == 1 else 'senators have'} no official photo yet, so the site shows initials: {', '.join(missing)}. Each run asks again." if missing
-            else f"Every senator has an official photo ({len(pics['photos'])}).")
+        retry = [f"{p['name']} (since {p['since']}: {p['error']})" for p in pics["retry"].values()]
+        if missing or not retry:
+            add("warn" if missing else "ok", "photos_missing",
+                f"{len(missing)} {'senator has' if len(missing) == 1 else 'senators have'} no official photo yet, so the site shows initials: {', '.join(missing)}. Each run asks again." if missing
+                else f"Every senator has an official photo ({len(pics['photos'])}).")
+        if retry:
+            add("warn", "photos_retry",
+                f"{len(retry)} {'senator' if len(retry) == 1 else 'senators'}' photo couldn't be downloaded because the source didn't respond, "
+                f"so the site shows initials until the next run tries again: {'; '.join(retry)}.")
 
     # the verified snapshot and the Senate's own site
     old = sorted(s["name"] for s in snap["sources"] if s["checked_utc"][:10] < snap["run_utc"][:10])

@@ -7,7 +7,10 @@ is downloaded once from the first source that has one, checked to be a real port
 and saved as data/photos/<bioguide>.jpg with its source, URL, checksum and size in data/photos/PHOTOS.json.
 Saved photos aren't downloaded again unless --refresh names them. A senator no source has is listed as
 unavailable and asked for again on every run; the site shows their initials until a photo exists.
-A network failure changes nothing that was saved.
+A network failure changes nothing that was saved. A senator with no saved photo whose download fails that way is
+listed under "retry" with the error and the date it started (a source being down isn't evidence that no photo
+exists, so they aren't listed as unavailable). The site shows their initials, and every run asks again, so a
+temporary outage never stops the daily update.
 """
 import argparse
 import hashlib
@@ -51,7 +54,9 @@ def manifest_path(cfg: Config = DEFAULT) -> Path:
 
 def read_manifest(cfg: Config = DEFAULT) -> dict:
     p = manifest_path(cfg)
-    return json.loads(p.read_text()) if p.exists() else {"photos": {}, "unavailable": {}}
+    m = json.loads(p.read_text()) if p.exists() else {"photos": {}, "unavailable": {}}
+    m.setdefault("retry", {})
+    return m
 
 
 def jpeg_size(data: bytes) -> tuple[int, int] | None:
@@ -122,7 +127,7 @@ def wanted(cfg: Config = DEFAULT) -> dict[str, str]:
 
 def update(cfg: Config = DEFAULT, people: dict[str, str] | None = None, refresh: tuple[str, ...] = (), get=fetch,
            now: datetime | None = None) -> dict:
-    """Fill in missing photos. Returns {"saved": [...], "unavailable": [...], "errors": [...]}."""
+    """Fill in missing photos. Returns {"saved": [...], "unavailable": [...], "retry": [...], "errors": [...]}."""
     people = wanted(cfg) if people is None else people
     today = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
     m = read_manifest(cfg)
@@ -144,7 +149,11 @@ def update(cfg: Config = DEFAULT, people: dict[str, str] | None = None, refresh:
                     break
         except PhotoError as e:
             errors.append(f"{pid}: {e}")
+            if pid not in m["photos"]:              # nothing saved yet: initials for now, asked for again next run
+                m["retry"][pid] = {"name": name, "since": m["retry"].get(pid, {}).get("since", today), "last_tried": today,
+                                   "error": str(e)}
             continue                                # keep whatever was saved before
+        m["retry"].pop(pid, None)                   # a source answered, so this is no longer an outage
         if found:
             label, url, data = found
             w, h = jpeg_size(data)
@@ -158,11 +167,18 @@ def update(cfg: Config = DEFAULT, people: dict[str, str] | None = None, refresh:
     for pid in list(m["unavailable"]):
         if pid not in people:
             m["unavailable"].pop(pid)
+    for pid in list(m["retry"]):
+        if pid not in people or pid in m["photos"]:
+            m["retry"].pop(pid)
     m["sources"] = [label for label, _ in SOURCES]
     m["photos"] = dict(sorted(m["photos"].items()))
     m["unavailable"] = dict(sorted(m["unavailable"].items()))
+    m["retry"] = dict(sorted(m["retry"].items()))
+    if not m["retry"]:
+        del m["retry"]                              # the record keeps its usual shape when nothing is waiting
     manifest_path(cfg).write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n")
-    return {"saved": saved, "unavailable": sorted(m["unavailable"]), "errors": errors}
+    m.setdefault("retry", {})
+    return {"saved": saved, "unavailable": sorted(m["unavailable"]), "retry": sorted(m["retry"]), "errors": errors}
 
 
 def verify(cfg: Config = DEFAULT) -> list[str]:
@@ -192,6 +208,9 @@ def main() -> int:
           + (f": {', '.join(r['unavailable'])}" if r["unavailable"] else ""))
     for e in r["errors"]:
         print(f"  couldn't reach a photo source, kept what was saved: {e}")
+    if r["retry"]:
+        print(f"photos: {len(r['retry'])} couldn't be downloaded (source unreachable); initials shown, asked for again next run: "
+              + ", ".join(f"{pid} since {m['retry'][pid]['since']}" for pid in r["retry"]))
     if bad:
         print("PHOTOS REFUSED: " + "; ".join(bad), file=sys.stderr)
         return 1
