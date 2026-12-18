@@ -74,7 +74,7 @@
     "verified_utc": "2026-12-13T22:20:00Z",
     "rechecked_utc": "2026-12-14T01:19:46Z",
     "membership_date_basis": "Checked twice on December 13, 2026 (Eastern), the date of the site's data snapshot: both official pages list him. The Senate pages don't show when he was assigned, so, as for every committee membership, CivicAlign records the date it observed him on the official list, never an appointment date.",
-    "effect": "Counting him moves this committee's midpoint (the median of its seated members with a score) from 47.4 to 56.2 on the site's 0-100 scale, because the membership list was corrected. No senator's voting score changed, and the midpoint rule is unchanged."
+    "effect": "Counting him changes this committee's midpoint (the median of its seated members with a score) because the membership list was corrected; no senator's voting score changed, and the midpoint rule is unchanged. December 13, 2026 snapshot: 47.4 to 56.2 on the site's 0-100 scale (22 to 23 members). December 18, 2026 snapshot, after Jon Husted left the committee on December 15: 38.7 to 47.4 (21 to 22 members)."
    }
   }
  }
