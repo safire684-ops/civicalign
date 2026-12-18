@@ -876,6 +876,22 @@ def site_factcheck_gate_check(drop_bills: list[dict], published: bytes, drop_byt
     for v in rows("ai_verdicts.jsonl"):
         last[v["key"]] = v["status"]
     ok |= {k for k, s in last.items() if s == "Verified"} | {a["key"] for a in rows("approvals.jsonl") if a.get("approved_by")}
+    # Approved corrections (factcheck/results/corrections.jsonl), applied here with separate code: the fact must still
+    # read exactly as the correction's "before", and the published fact must read as its "after".
+    fixes = {(c["bill"], c["fact"]): c for c in rows("corrections.jsonl") if c.get("approved_by")}
+    if fixes:
+        drop_bills, applied = json.loads(json.dumps(drop_bills)), set()
+        for b in drop_bills:
+            for f in (b.get("key_facts") or {}).get("facts", []):
+                c = fixes.get((b["id"], f.get("id")))
+                if c and [f.get("claim"), f.get("quote"), f.get("source")] == [c["before"]["claim"], c["before"]["quote"], c["before"]["source"]]:
+                    f["claim"], f["quote"], f["source"] = c["after"]["claim"], c["after"]["quote"], c["after"]["source"]
+                    applied.add((b["id"], f.get("id")))
+        ok |= {key(c["bill"], c["after"]["claim"], c["after"]["quote"], c["after"]["source"]) for c in fixes.values()}
+        if applied != set(fixes):
+            return Check("Site: AI-written claims are shown only once cleared by the fact checker or a person", False,
+                         f"approved corrections that don't match the drop: {sorted(set(fixes) - applied)[:5]}")
+        drop_bytes = None
     if published == drop_bytes:
         uncleared = [b["id"] for b in drop_bills for f in (b.get("key_facts") or {}).get("facts", []) if key(b["id"], f.get("claim"), f.get("quote"), f.get("source")) not in ok]
         uncleared += [b["id"] for b in drop_bills for e in b.get("explanations") or [] if e.get("text") and key(b["id"], e["text"], None, "explanation") not in ok]
